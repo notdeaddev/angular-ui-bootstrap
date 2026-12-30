@@ -537,6 +537,7 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
           }
         } else {
           isLoadingSetter(originalScope, false);
+          isNoResultsSetter(originalScope, false);
           cancelPreviousTimeout();
           resetMatches();
         }

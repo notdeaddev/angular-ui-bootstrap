@@ -920,6 +920,68 @@ describe('typeahead tests', function() {
   });
 
   describe('non-regressions tests', function() {
+    describe('input without text', function() {
+      it('issue 6093 - should reset no-results when the user deletes the text', function() {
+        var element = prepareInputEl('<div><input ng-model="result" uib-typeahead="item for item in source | filter:$viewValue" typeahead-no-results="noResults"></div>');
+        changeInputValueTo(element, 'zzz');
+        expect($scope.noResults).toBe(true);
+
+        changeInputValueTo(element, '');
+        expect($scope.noResults).toBe(false);
+      });
+
+      // Blur happens at mousedown: a change of the page then would move or remove what the user clicks
+      describe('after blur when it is not editable', function() {
+        var element, request;
+
+        beforeEach(inject(function($q) {
+          $scope.search = function() {
+            request = $q.defer();
+            return request.promise;
+          };
+          $scope.create = jasmine.createSpy('create');
+          element = prepareInputEl('<div><input ng-model="result" uib-typeahead="item for item in search()" typeahead-no-results="noResults" typeahead-loading="isLoading" typeahead-editable="false">' +
+            '<p ng-if="isLoading">Loading</p><p ng-if="noResults">No results <a ng-click="create()">Create</a></p><button>Save</button></div>');
+          element.appendTo($document.find('body'));
+        }));
+
+        afterEach(function() {
+          element.remove();
+        });
+
+        function blurDoesNotMoveTheButton() {
+          var button = element.find('button')[0];
+          var top = button.offsetTop;
+          findInput(element).blur();
+          expect(findInput(element).val()).toBe('');
+          expect(button.offsetTop).toBe(top);
+        }
+
+        it('should keep no-results, so that the user can click what it shows', function() {
+          changeInputValueTo(element, 'z');
+          request.resolve([]);
+          $scope.$digest();
+
+          var link = element.find('a');
+          blurDoesNotMoveTheButton();
+          expect($scope.noResults).toBe(true);
+          link.click();
+          expect($scope.create).toHaveBeenCalled();
+        });
+
+        it('should keep loading until the answer', function() {
+          changeInputValueTo(element, 'z');
+          blurDoesNotMoveTheButton();
+          expect($scope.isLoading).toBe(true);
+
+          request.resolve([]);
+          $scope.$digest();
+          expect($scope.isLoading).toBe(false);
+          expect($scope.noResults).toBe(false);
+        });
+      });
+    });
+
     describe('answers to requests', function() {
       var requests, element;
 

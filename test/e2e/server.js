@@ -1,6 +1,8 @@
 'use strict';
 
-// Serves build/site with a strict Content Security Policy: /jqlite/ as it is, and /jquery/ with jQuery
+// Serves build/site with a strict Content Security Policy:
+//   /jqlite/   with Trusted Types
+//   /jquery/   with jQuery, which does not support Trusted Types in version 3
 
 const fs = require('fs');
 const http = require('http');
@@ -9,6 +11,7 @@ const path = require('path');
 const siteDir = path.resolve(__dirname, '../../build/site');
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' };
 const policy = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'";
+const trustedTypes = "require-trusted-types-for 'script'; trusted-types angularjs";
 
 function read(name) {
   if (name === 'jquery.js') return fs.readFileSync(require.resolve('jquery'));
@@ -24,7 +27,10 @@ http
       if (folder === 'jquery' && type.startsWith('text/html')) {
         content = content.toString().replace('<script', '<script src="jquery.js"></script>\n<script');
       }
-      response.writeHead(200, { 'Content-Type': type, 'Content-Security-Policy': policy });
+      response.writeHead(200, {
+        'Content-Type': type,
+        'Content-Security-Policy': folder === 'jquery' ? policy : `${policy}; ${trustedTypes}`
+      });
       response.end(content);
     } catch {
       response.writeHead(404).end();

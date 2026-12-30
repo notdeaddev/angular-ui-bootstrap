@@ -3,6 +3,7 @@ require('../stackedMap');
 require('../../template/tooltip/tooltip-popup.html.js');
 require('../../template/tooltip/tooltip-html-popup.html.js');
 require('../../template/tooltip/tooltip-template-popup.html.js');
+require('../trustedHtml');
 require('./tooltip');
 
 var MODULE_NAME = 'ui.bootstrap.module.tooltip';

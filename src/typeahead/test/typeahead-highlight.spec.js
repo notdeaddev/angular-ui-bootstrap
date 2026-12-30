@@ -44,8 +44,17 @@ describe('typeaheadHighlight', function () {
     expect($sce.getTrustedHtml(highlightFilter(123, '2'))).toEqual('1<strong>2</strong>3');
   });
 
-  it('should show a warning when this component is being used unsafely', function() {
-    highlightFilter('<i>before</i> match after', 'match');
-    expect(logSpy).toHaveBeenCalled();
+  it('should show HTML as text, with a warning, when ngSanitize is not present', function() {
+    expect($sce.getTrustedHtml(highlightFilter('<img src=x onerror="a()"> & match', 'match')))
+      .toEqual('&lt;img src=x onerror="a()"&gt; &amp; <strong>match</strong>');
+    expect($sce.getTrustedHtml(highlightFilter('<i>match</i>', ''))).toEqual('&lt;i&gt;match&lt;/i&gt;');
+    expect($sce.getTrustedHtml(highlightFilter('a <b> c', '<B>'))).toEqual('a <strong>&lt;b&gt;</strong> c');
+    expect($sce.getTrustedHtml(highlightFilter('a & b', 'amp'))).toEqual('a &amp; b');
+    expect(logSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it('should accept a missing label', function() {
+    expect(highlightFilter(undefined, 'match')).toBeUndefined();
+    expect(highlightFilter(null, '')).toBeNull();
   });
 });

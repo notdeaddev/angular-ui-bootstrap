@@ -3,7 +3,7 @@
  * function, placement as a function, inside, support for more triggers than
  * just mouse enter/leave, html tooltips, and selector delegation.
  */
-angular.module('ui.bootstrap.tooltip', ['ui.bootstrap.position', 'ui.bootstrap.stackedMap'])
+angular.module('ui.bootstrap.tooltip', ['ui.bootstrap.position', 'ui.bootstrap.stackedMap', 'ui.bootstrap.trustedHtml'])
 
 /**
  * The $tooltip service creates tooltip- and popover-like directives as well as
@@ -69,7 +69,7 @@ angular.module('ui.bootstrap.tooltip', ['ui.bootstrap.position', 'ui.bootstrap.s
    * Returns the actual instance of the $tooltip service.
    * TODO support multiple triggers
    */
-  this.$get = ['$window', '$compile', '$timeout', '$document', '$uibPosition', '$interpolate', '$rootScope', '$parse', '$$stackedMap', function($window, $compile, $timeout, $document, $position, $interpolate, $rootScope, $parse, $$stackedMap) {
+  this.$get = ['$window', '$compile', '$timeout', '$document', '$uibPosition', '$interpolate', '$rootScope', '$parse', '$$stackedMap', '$$uibTrustedHtml', function($window, $compile, $timeout, $document, $position, $interpolate, $rootScope, $parse, $$stackedMap, $$uibTrustedHtml) {
     var openedTooltips = $$stackedMap.createNew();
     $document.on('keyup', keypressListener);
 
@@ -134,7 +134,7 @@ angular.module('ui.bootstrap.tooltip', ['ui.bootstrap.position', 'ui.bootstrap.s
 
       return {
         compile: function(tElem, tAttrs) {
-          var tooltipLinker = $compile(template);
+          var tooltipLinker = $compile($$uibTrustedHtml(template));
 
           return function link(scope, element, attrs, tooltipCtrl) {
             var tooltip;
@@ -585,8 +585,8 @@ angular.module('ui.bootstrap.tooltip', ['ui.bootstrap.position', 'ui.bootstrap.s
 
 // This is mostly ngInclude code but with a custom scope
 .directive('uibTooltipTemplateTransclude', [
-         '$animate', '$sce', '$compile', '$templateRequest',
-function ($animate, $sce, $compile, $templateRequest) {
+         '$animate', '$sce', '$compile', '$templateRequest', '$$uibTrustedHtml',
+function ($animate, $sce, $compile, $templateRequest, $$uibTrustedHtml) {
   return {
     link: function(scope, elem, attrs) {
       var origScope = scope.$eval(attrs.tooltipTemplateTranscludeScope);
@@ -625,7 +625,7 @@ function ($animate, $sce, $compile, $templateRequest) {
           $templateRequest(src, true).then(function(response) {
             if (thisChangeId !== changeCounter) { return; }
             var newScope = origScope.$new();
-            var template = response;
+            var template = $$uibTrustedHtml(response);
 
             var clone = $compile(template)(newScope, function(clone) {
               cleanupLastIncludeContent();

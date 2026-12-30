@@ -66,7 +66,7 @@ ${content});
 function cssToJs(name, css) {
   const { code } = esbuild.transformSync(css, { loader: 'css', minify: true, target: 'chrome1' });
   const flag = `angular.$$uib${name[0].toUpperCase()}${name.slice(1)}Css`;
-  return `angular.module('ui.bootstrap.${name}').run(function() {!angular.$$csp().noInlineStyle && !${flag} && angular.element(document).find('head').prepend('<style type="text/css">${code.trim().replace(/[\\']/g, '\\$&')}</style>'); ${flag} = true; });`;
+  return `angular.module('ui.bootstrap.${name}').run(function() {!angular.$$csp().noInlineStyle && !${flag} && angular.element(document).find('head').prepend(angular.element('<style></style>').text('${code.trim().replace(/[\\']/g, '\\$&')}')); ${flag} = true; });`;
 }
 
 function write(name, code) {

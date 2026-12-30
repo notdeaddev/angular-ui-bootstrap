@@ -1,4 +1,4 @@
-angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap.position'])
+angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap.position', 'ui.bootstrap.trustedHtml'])
 
 /**
  * A helper service that can parse typeahead's syntax (string provided by users)
@@ -161,8 +161,9 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
     }
 
     //pop-up element used to display matches
-    var popUpEl = angular.element('<div uib-typeahead-popup></div>');
+    var popUpEl = angular.element('<div></div>');
     popUpEl.attr({
+      'uib-typeahead-popup': '',
       id: popupId,
       matches: 'matches',
       active: 'activeIdx',
@@ -648,7 +649,7 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
     };
   }])
 
-  .directive('uibTypeaheadMatch', ['$templateRequest', '$compile', '$parse', function($templateRequest, $compile, $parse) {
+  .directive('uibTypeaheadMatch', ['$templateRequest', '$compile', '$parse', '$$uibTrustedHtml', function($templateRequest, $compile, $parse, $$uibTrustedHtml) {
     return {
       scope: {
         index: '=',
@@ -658,7 +659,7 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
       link: function(scope, element, attrs) {
         var tplUrl = $parse(attrs.templateUrl)(scope.$parent) || 'uib/template/typeahead/typeahead-match.html';
         $templateRequest(tplUrl).then(function(tplContent) {
-          var tplEl = angular.element(tplContent.trim());
+          var tplEl = angular.element($$uibTrustedHtml(tplContent.trim()));
           element.replaceWith(tplEl);
           $compile(tplEl)(scope);
         });
@@ -676,18 +677,28 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
       return queryToEscape.replace(/([.?*+^$[\]\\(){}|-])/g, '\\$1');
     }
 
+    function escapeHtml(text) {
+      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
     function containsHtml(matchItem) {
       return /<.*>/g.test(matchItem);
     }
 
     return function(matchItem, query) {
-      if (!isSanitizePresent && containsHtml(matchItem)) {
-        $log.warn('Unsafe use of typeahead please use ngSanitize'); // Warn the user about the danger
+      if (isSanitizePresent) { // The ng-bind-html directive sanitizes the result
+        return query ? ('' + matchItem).replace(new RegExp(escapeRegexp(query), 'gi'), '<strong>$&</strong>') : matchItem;
       }
-      matchItem = query ? ('' + matchItem).replace(new RegExp(escapeRegexp(query), 'gi'), '<strong>$&</strong>') : matchItem; // Replaces the capture string with a the same string inside of a "strong" tag
-      if (!isSanitizePresent) {
-        matchItem = $sce.trustAsHtml(matchItem); // If $sanitize is not present we pack the string in a $sce object for the ng-bind-html directive
+
+      if (containsHtml(matchItem)) {
+        $log.warn('typeahead shows HTML as text, unless you add the ngSanitize module');
       }
-      return matchItem;
+      if (matchItem === null || matchItem === undefined) {
+        return matchItem;
+      }
+      var parts = query ? ('' + matchItem).split(new RegExp('(' + escapeRegexp(query) + ')', 'gi')) : ['' + matchItem];
+      return $sce.trustAsHtml(parts.map(function(part, i) {
+        return i % 2 ? '<strong>' + escapeHtml(part) + '</strong>' : escapeHtml(part);
+      }).join(''));
     };
   }]);

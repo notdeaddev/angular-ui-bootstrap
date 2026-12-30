@@ -2,6 +2,7 @@ require('../debounce');
 require('../position/index-nocss.js');
 require('../../template/typeahead/typeahead-match.html.js');
 require('../../template/typeahead/typeahead-popup.html.js');
+require('../trustedHtml');
 require('./typeahead');
 
 var MODULE_NAME = 'ui.bootstrap.module.typeahead';

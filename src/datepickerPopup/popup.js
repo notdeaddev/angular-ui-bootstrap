@@ -82,9 +82,10 @@ function($scope, $element, $attrs, $compile, $log, $parse, $window, $document, $
     }
 
     // popup element used to display calendar
-    popupEl = angular.element('<div uib-datepicker-popup-wrap><div uib-datepicker></div></div>');
+    popupEl = angular.element('<div></div>').append(angular.element('<div></div>').attr('uib-datepicker', ''));
 
     popupEl.attr({
+      'uib-datepicker-popup-wrap': '',
       'ng-model': 'date',
       'ng-change': 'dateSelection(date)',
       'template-url': datepickerPopupTemplateUrl

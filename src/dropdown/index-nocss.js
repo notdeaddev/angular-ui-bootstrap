@@ -1,5 +1,6 @@
 require('../multiMap');
 require('../position/index-nocss.js');
+require('../trustedHtml');
 require('./dropdown');
 
 var MODULE_NAME = 'ui.bootstrap.module.dropdown';

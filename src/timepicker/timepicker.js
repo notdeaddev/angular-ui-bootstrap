@@ -73,13 +73,13 @@ angular.module('ui.bootstrap.timepicker', [])
   var min;
   watchers.push($scope.$parent.$watch($parse($attrs.min), function(value) {
     var dt = new Date(value);
-    min = isNaN(dt) ? undefined : dt;
+    min = value === null || isNaN(dt) ? undefined : dt;
   }));
 
   var max;
   watchers.push($scope.$parent.$watch($parse($attrs.max), function(value) {
     var dt = new Date(value);
-    max = isNaN(dt) ? undefined : dt;
+    max = value === null || isNaN(dt) ? undefined : dt;
   }));
 
   var disabled = false;

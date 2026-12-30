@@ -2054,6 +2054,18 @@ describe('timepicker directive', function() {
       expect(getModelState(true)).toEqual([2, 40]);
     });
 
+    it('should have no limit when min and max are null', function() {
+      element = $compile('<div uib-timepicker ng-model="time" min="min" max="max"></div>')($rootScope);
+      $rootScope.min = null;
+      $rootScope.max = null;
+      $rootScope.$digest();
+
+      expect(element.find('input').eq(0).prop('disabled')).toBe(false);
+      doClick(getHoursButton(true));
+      expect(getModelState(true)).toEqual([15, 40]);
+      expect(element.hasClass('ng-invalid-time')).toBe(false);
+    });
+
     it('should change meridian when it would not result in a time later than max', function() {
       var button = getMeridianButton();
 

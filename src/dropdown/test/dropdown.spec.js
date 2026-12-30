@@ -881,6 +881,15 @@ describe('uib-dropdown', function() {
       expect(focusEl).toHaveFocus();
     });
 
+    it('should move one element at a time after another dropdown was open', function() {
+      element = angular.element('<div>').append(dropdown(), dropdown());
+      $document.find('body').append(element);
+      element.find('[uib-dropdown-toggle]').eq(0).click();
+      element.find('[uib-dropdown-toggle]').eq(1).click();
+      triggerKeyDown(getFocusedElement(), 40);
+      expect(element.find('ul').eq(1).find('a').eq(0)).toHaveFocus();
+    });
+
     it('should close if esc is pressed while focused', function() {
       element = dropdown('disabled');
       $document.find('body').append(element);

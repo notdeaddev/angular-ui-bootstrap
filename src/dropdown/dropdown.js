@@ -30,6 +30,7 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
   this.open = function(dropdownScope, element, appendTo) {
     if (!openScope) {
       $document.on('click', closeDropdown);
+      $document.on('keydown', this.keybindFilter);
     }
 
     if (openScope && openScope !== dropdownScope) {
@@ -340,11 +341,8 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
             var newEl = dropdownElement;
             self.dropdownMenu.replaceWith(newEl);
             self.dropdownMenu = newEl;
-            $document.on('keydown', uibDropdownService.keybindFilter);
           });
         });
-      } else {
-        $document.on('keydown', uibDropdownService.keybindFilter);
       }
 
       scope.focusToggleElement();

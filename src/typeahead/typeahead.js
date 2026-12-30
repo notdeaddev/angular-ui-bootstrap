@@ -261,7 +261,7 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
               }
             }
 
-            if (showHint) {
+            if (showHint && scope.matches.length) {
               var firstLabel = scope.matches[0].label;
               if (angular.isString(inputValue) &&
                 inputValue.length > 0 &&

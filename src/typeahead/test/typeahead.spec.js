@@ -920,6 +920,16 @@ describe('typeahead tests', function() {
   });
 
   describe('non-regressions tests', function() {
+    it('issue 6472 - should select on an exact match when it shows a hint', function() {
+      var element = prepareInputEl('<div><input ng-model="result" uib-typeahead="item for item in source | filter:$viewValue" typeahead-select-on-exact="true" typeahead-show-hint="true" typeahead-loading="isLoading"></div>');
+
+      changeInputValueTo(element, 'bar');
+
+      expect($scope.result).toBe('bar');
+      expect($scope.isLoading).toBe(false);
+      expect(element).toBeClosed();
+    });
+
 
     it('issue 231 - closes matches popup on click outside typeahead', function() {
       var element = prepareInputEl('<div><input ng-model="result" uib-typeahead="item for item in source | filter:$viewValue"></div>');

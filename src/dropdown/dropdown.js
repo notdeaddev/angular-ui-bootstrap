@@ -300,9 +300,7 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
 
       var pos = $position.positionElements($element, menu, 'bottom-left', true),
         css,
-        rightalign,
-        scrollbarPadding,
-        scrollbarWidth = 0;
+        rightalign;
 
       css = {
         top: pos.top + 'px',
@@ -315,26 +313,25 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
         css.right = 'auto';
       } else {
         css.left = 'auto';
-        scrollbarPadding = $position.scrollbarPadding(appendTo);
-
-        if (scrollbarPadding.heightOverflow && scrollbarPadding.scrollbarWidth) {
-          scrollbarWidth = scrollbarPadding.scrollbarWidth;
-        }
-
-        css.right = window.innerWidth - scrollbarWidth -
+        css.right = $document[0].documentElement.clientWidth -
           (pos.left + $element.prop('offsetWidth')) + 'px';
       }
 
       // Need to adjust our positioning to be relative to the appendTo container
-      // if it's not the body element
-      if (!appendToBody) {
+      // if it's not the body element, or if the body is positioned
+      if (appendTo[0] !== body[0] || window.getComputedStyle(body[0]).position !== 'static') {
         var appendOffset = $position.offset(appendTo);
         var appendWidth = window.innerWidth;
 
         // The menu is relative to the inside of the border of a positioned container, and scrolls with it
         if (window.getComputedStyle(appendTo[0]).position !== 'static') {
-          appendOffset.top += appendTo[0].clientTop - appendTo[0].scrollTop;
-          appendOffset.left += appendTo[0].clientLeft - appendTo[0].scrollLeft;
+          appendOffset.top += appendTo[0].clientTop;
+          appendOffset.left += appendTo[0].clientLeft;
+          // In quirks mode, the scroll position of the body is the one of the window
+          if (appendTo[0] !== $document[0].scrollingElement) {
+            appendOffset.top -= appendTo[0].scrollTop;
+            appendOffset.left -= appendTo[0].scrollLeft;
+          }
           appendWidth = appendTo[0].clientWidth;
         }
 

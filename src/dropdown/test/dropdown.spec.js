@@ -1266,5 +1266,34 @@ describe('uib-dropdown', function() {
       var menuRight = Math.round(menu.offset().left + menu.outerWidth());
       expect(menuRight).toBe(toggleRight);
     });
+
+    it('should align the menu correctly when the page is higher than the window but its scrollbar is hidden', inject(function($uibPosition) {
+      spyOn($uibPosition, 'scrollbarWidth').and.returnValue(17);
+      var body = $document.find('body').css('overflow', 'hidden');
+      element.css('margin-bottom', '5000px');
+      element.find('[uib-dropdown-toggle]').trigger('click');
+
+      expect($document.find('#dropdown-menu')[0].getBoundingClientRect().right).toBeCloseTo(element[0].getBoundingClientRect().right, -0.5);
+      body.css('overflow', '');
+    }));
+
+    it('should align the menu when the body is positioned, and scrolls', function() {
+      var html = $document.find('html').css('overflow', 'hidden');
+      // The border takes the place of a scrollbar, which a headless browser can hide
+      var body = $document.find('body').css({position: 'relative', overflow: 'auto', width: '500px', height: '300px', margin: '20px', borderRight: '15px solid'});
+      element.css({marginTop: '80px', marginBottom: '5000px'});
+      body.scrollTop(40);
+      var scrollTop = body.scrollTop();
+      element.find('[uib-dropdown-toggle]').trigger('click');
+
+      var menu = $document.find('#dropdown-menu').css('margin', 0)[0].getBoundingClientRect();
+      var host = element[0].getBoundingClientRect();
+      html.css('overflow', '');
+      body.css({position: '', overflow: '', width: '', height: '', margin: '', borderRight: ''});
+
+      expect(scrollTop).toBeGreaterThan(0);
+      expect(menu.right).toBeCloseTo(host.right, -0.5);
+      expect(menu.top).toBeCloseTo(host.bottom, -0.5);
+    });
   });
 });

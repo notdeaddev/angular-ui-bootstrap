@@ -145,6 +145,22 @@ describe('$uibPosition service', function () {
       });
     });
 
+    it('measures the offset to the viewport when the body only hides its horizontal overflow', function() {
+      el.css({ overflow: 'visible', height: '5000px' });
+      var body = $document.find('body');
+      body.css('overflow-x', 'hidden');
+      window.scrollTo(0, el.offset().top);
+
+      var innerBCR = document.getElementById('inner').getBoundingClientRect();
+      var vpOffset = $uibPosition.viewportOffset(document.getElementById('inner'));
+      expect(window.pageYOffset).toBeGreaterThan(0);
+      expect(vpOffset.top).toBe(Math.round(innerBCR.top));
+      expect(vpOffset.bottom).toBe(Math.round(document.documentElement.clientHeight - innerBCR.bottom));
+
+      body.css('overflow-x', '');
+      window.scrollTo(0, 0);
+    });
+
     it('measures the offset when scrolled', function() {
       var innerEl = document.getElementById('inner');
       innerEl.style.width = '300px';

@@ -306,6 +306,10 @@ angular.module('ui.bootstrap.position', [])
         var offsetBCR = {top: 0, left: 0, bottom: 0, right: 0};
 
         var offsetParent = useDocument ? $document[0].documentElement : this.scrollParent(elem);
+        // The browser applies the overflow of the body to the viewport, unless the html element has its own
+        if (offsetParent === $document[0].body && $window.getComputedStyle($document[0].documentElement).overflow === 'visible') {
+          offsetParent = $document[0].documentElement;
+        }
         var offsetParentBCR = offsetParent.getBoundingClientRect();
 
         offsetBCR.top = offsetParentBCR.top + offsetParent.clientTop;

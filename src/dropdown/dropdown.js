@@ -355,6 +355,12 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
     var hasOpenClass = openContainer.hasClass(dropdownOpenClass);
     var isOnlyOpen = uibDropdownService.isOnlyOpen($scope, appendTo);
 
+    function invokeToggle() {
+      if (angular.isDefined(isOpen) && isOpen !== wasOpen) {
+        toggleInvoker($scope, { open: !!isOpen });
+      }
+    }
+
     if (hasOpenClass === !isOpen) {
       var toggleClass;
       if (appendTo) {
@@ -362,11 +368,10 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
       } else {
         toggleClass = isOpen ? 'addClass' : 'removeClass';
       }
-      $animate[toggleClass](openContainer, dropdownOpenClass).then(function() {
-        if (angular.isDefined(isOpen) && isOpen !== wasOpen) {
-          toggleInvoker($scope, { open: !!isOpen });
-        }
-      });
+      $animate[toggleClass](openContainer, dropdownOpenClass).then(invokeToggle);
+    } else if (appendTo && isOpen) {
+      // The container still has the class of another dropdown, which closes after this one opens
+      scope.$evalAsync(invokeToggle);
     }
 
     if (isOpen) {

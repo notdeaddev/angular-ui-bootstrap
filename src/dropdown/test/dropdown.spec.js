@@ -859,6 +859,31 @@ describe('uib-dropdown', function() {
       });
     });
 
+    describe('with dropdown-append-to-body and another dropdown that is open', function() {
+      it('should call it for both', function() {
+        $rootScope.toggleHandler = jasmine.createSpy('toggleHandler');
+        var dropdown = function(name) {
+          return '<li uib-dropdown dropdown-append-to-body on-toggle="toggleHandler(\'' + name + '\', open)"><a uib-dropdown-toggle></a><ul uib-dropdown-menu><li>Hello</li></ul></li>';
+        };
+        element = $compile('<ul>' + dropdown('first') + dropdown('second') + '</ul>')($rootScope);
+        $rootScope.$digest();
+        element.find('a').eq(0).click();
+        $animate.flush();
+        $rootScope.$digest();
+        $rootScope.toggleHandler.calls.reset();
+
+        element.find('a').eq(1).click();
+        $animate.flush();
+        $rootScope.$digest();
+        expect($rootScope.toggleHandler).toHaveBeenCalledWith('second', true);
+        expect($rootScope.toggleHandler).toHaveBeenCalledWith('first', false);
+        expect($rootScope.toggleHandler.calls.count()).toBe(2);
+        expect($document.find('body')).toHaveClass('uib-dropdown-open');
+        element.find('a').eq(1).click();
+        expect($document.find('body')).not.toHaveClass('uib-dropdown-open');
+      });
+    });
+
     describe('without is-open', function() {
       beforeEach(function() {
         $rootScope.toggleHandler = jasmine.createSpy('toggleHandler');

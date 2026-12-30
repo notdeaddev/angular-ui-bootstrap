@@ -802,6 +802,28 @@ describe('uib-dropdown', function() {
         expect(element).not.toHaveClass(dropdownConfig.openClass);
       });
 
+      it('should stay open when a click on the toggle or in the menu removes its target', function() {
+        $rootScope.first = true;
+        element = $compile('<li uib-dropdown auto-close="outsideClick"><button uib-dropdown-toggle><i ng-if="first">1</i></button>' +
+          '<ul uib-dropdown-menu><li ng-if="!first" ng-click="$root.first = true">Hello</li></ul></li>')($rootScope);
+        $document.find('body').append(element);
+        $rootScope.$digest();
+        element.find('button').on('click', function() {
+          $rootScope.$apply('first = false');
+        });
+
+        element.find('i')[0].click();
+        expect(element.find('i').length).toBe(0);
+        expect(element).toHaveClass(dropdownConfig.openClass);
+
+        element.find('li')[0].click();
+        expect(element.find('li').length).toBe(0);
+        expect(element).toHaveClass(dropdownConfig.openClass);
+
+        $document.find('body')[0].click();
+        expect(element).not.toHaveClass(dropdownConfig.openClass);
+      });
+
       it('should work with dropdown-append-to-body', function() {
         element = $compile('<li uib-dropdown dropdown-append-to-body auto-close="outsideClick"><a href uib-dropdown-toggle></a><ul uib-dropdown-menu id="dropdown-menu"><li><a href>Hello On Body</a></li></ul></li>')($rootScope);
         clickDropdownToggle();

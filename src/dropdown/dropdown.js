@@ -86,6 +86,12 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
     }
   };
 
+  // The path of the event has the elements that another handler of the click removed from the page
+  function isClickInside(evt, elem) {
+    var event = evt.originalEvent || evt;
+    return elem.contains(evt.target) || !!event.composedPath && event.composedPath().indexOf(elem) !== -1;
+  }
+
   var closeDropdown = function(evt) {
     // This method may still be called during the same mouse event that
     // unbound this event handler. So check openScope before proceeding.
@@ -96,13 +102,13 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
     if (evt && evt.which === 3) { return; }
 
     var toggleElement = openScope.getToggleElement();
-    if (evt && toggleElement && toggleElement[0].contains(evt.target)) {
+    if (evt && toggleElement && isClickInside(evt, toggleElement[0])) {
       return;
     }
 
     var dropdownElement = openScope.getDropdownElement();
     if (evt && openScope.getAutoClose() === 'outsideClick' &&
-      dropdownElement && dropdownElement[0].contains(evt.target)) {
+      dropdownElement && isClickInside(evt, dropdownElement[0])) {
       return;
     }
 

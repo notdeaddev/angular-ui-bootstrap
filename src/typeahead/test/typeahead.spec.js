@@ -920,6 +920,17 @@ describe('typeahead tests', function() {
   });
 
   describe('non-regressions tests', function() {
+    it('should allow to submit the form with the hint of a required input', function() {
+      var element = prepareInputEl('<div><form><input required ng-model="result" uib-typeahead="item for item in source | filter:$viewValue" typeahead-show-hint="true"></form></div>');
+      expect(element.find('form')[0].checkValidity()).toBe(false);
+
+      element.find('input').last().val('ba').trigger('input');
+      element.find('input').last().trigger($.Event('keydown', {which: 13}));
+
+      expect($scope.result).toBe('bar');
+      expect(element.find('form')[0].checkValidity()).toBe(true);
+    });
+
     it('issue 6060 - should update is-open outside of the scope of the input when it closes', function() {
       $scope.popup = {};
       var element = prepareInputEl('<div><b>{{popup.isOpen}}</b><p ng-if="true"><input ng-model="popup.result" uib-typeahead="item for item in source | filter:$viewValue" typeahead-is-open="popup.isOpen"></p></div>');

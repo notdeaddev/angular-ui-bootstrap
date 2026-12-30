@@ -1607,6 +1607,35 @@ describe('datepicker popup', function() {
   });
 
   describe('ng-model-options', function() {
+    describe('of an ancestor', function() {
+      function compile(options) {
+        $rootScope.isopen = true;
+        $rootScope.modelOptions = options;
+        var wrapper = $compile('<div ng-model-options="modelOptions"><input ng-model="date" uib-datepicker-popup="MM/dd/yyyy" is-open="isopen"></div>')($rootScope);
+        $rootScope.$digest();
+        assignElements(wrapper);
+      }
+
+      it('applies the timezone only once', function() {
+        $rootScope.date = new Date('2010-09-30T00:00:00.000Z');
+        compile({timezone: 'UTC'});
+
+        expect(inputEl.val()).toBe('09/30/2010');
+        expectSelectedElement(32);
+
+        clickOption(17);
+        expect(inputEl.val()).toBe('09/15/2010');
+        expect($rootScope.date).toEqual(new Date('2010-09-15T00:00:00.000Z'));
+      });
+
+      it('does not delay the selection in the calendar', function() {
+        compile({updateOn: 'blur'});
+        clickOption(17);
+        expect(inputEl.val()).toBe('09/15/2010');
+        expect($rootScope.isopen).toBe(false);
+      });
+    });
+
     describe('timezone', function() {
       var inputEl, dropdownEl, $document, $sniffer, $timeout;
 

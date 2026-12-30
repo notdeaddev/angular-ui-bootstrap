@@ -87,6 +87,7 @@ function($scope, $element, $attrs, $compile, $log, $parse, $window, $document, $
     popupEl.attr({
       'uib-datepicker-popup-wrap': '',
       'ng-model': 'date',
+      'ng-model-options': '{}', // not those of the ancestors, which only apply to the input
       'ng-change': 'dateSelection(date)',
       'template-url': datepickerPopupTemplateUrl
     });

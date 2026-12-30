@@ -225,6 +225,17 @@ describe('tooltip', function() {
     expect(tooltipScope.isOpen).toBe(false);
   }));
 
+  it('should not throw when the scope is destroyed before the next digest', inject(function($compile) {
+    var otherScope = scope.$new();
+    var otherElm = $compile('<button disabled uib-tooltip="text" tooltip-title="title" tooltip-placement="left">Other</button>')(otherScope);
+    otherElm.triggerHandler('mouseenter');
+    otherScope.$destroy();
+
+    expect(function() {
+      scope.$digest();
+    }).not.toThrow();
+  }));
+
   it('issue 1191 - scope on the popup should always be child of correct element scope', function() {
     var ttScope;
     trigger(elm, 'mouseenter');

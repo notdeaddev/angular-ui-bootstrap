@@ -262,6 +262,8 @@ angular.module('ui.bootstrap.tooltip', ['ui.bootstrap.position', 'ui.bootstrap.s
 
               // And show the tooltip.
               ttScope.$evalAsync(function() {
+                if (!ttScope) { return; }
+
                 ttScope.isOpen = true;
                 assignIsOpen(true);
                 positionTooltip();
@@ -399,7 +401,10 @@ angular.module('ui.bootstrap.tooltip', ['ui.bootstrap.position', 'ui.bootstrap.s
             /**
              * Observe the relevant attributes.
              */
+            // AngularJS calls the observers later, maybe after the scope was destroyed
             attrs.$observe('disabled', function(val) {
+              if (!ttScope) { return; }
+
               if (val) {
                 cancelShow();
               }
@@ -446,6 +451,8 @@ angular.module('ui.bootstrap.tooltip', ['ui.bootstrap.position', 'ui.bootstrap.s
               } else {
                 observers.push(
                   attrs.$observe(ttType, function(val) {
+                    if (!ttScope) { return; }
+
                     ttScope.content = val;
                     if (!val && ttScope.isOpen) {
                       hide();
@@ -458,6 +465,8 @@ angular.module('ui.bootstrap.tooltip', ['ui.bootstrap.position', 'ui.bootstrap.s
 
               observers.push(
                 attrs.$observe(prefix + 'Title', function(val) {
+                  if (!ttScope) { return; }
+
                   ttScope.title = val;
                   if (ttScope.isOpen) {
                     positionTooltip();
@@ -467,6 +476,8 @@ angular.module('ui.bootstrap.tooltip', ['ui.bootstrap.position', 'ui.bootstrap.s
 
               observers.push(
                 attrs.$observe(prefix + 'Placement', function(val) {
+                  if (!ttScope) { return; }
+
                   ttScope.placement = val ? val : options.placement;
                   if (ttScope.isOpen) {
                     positionTooltip();

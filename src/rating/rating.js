@@ -77,7 +77,7 @@ angular.module('ui.bootstrap.rating', [])
     if (/(37|38|39|40)/.test(evt.which)) {
       evt.preventDefault();
       evt.stopPropagation();
-      $scope.rate($scope.value + (evt.which === 38 || evt.which === 39 ? 1 : -1));
+      $scope.rate((+ngModelCtrl.$viewValue || 0) + (evt.which === 38 || evt.which === 39 ? 1 : -1));
     }
   };
 

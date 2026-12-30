@@ -136,6 +136,7 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
       hintInputElem = element.clone();
       hintInputElem.attr('placeholder', '');
       hintInputElem.attr('tabindex', '-1');
+      hintInputElem.removeAttr('required');
       hintInputElem.val('');
       hintInputElem.css({
         'position': 'absolute',
@@ -212,14 +213,18 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
 
     var inputIsExactMatch = function(inputValue, index) {
       if (scope.matches.length > index && inputValue) {
-        return inputValue.toUpperCase() === scope.matches[index].label.toUpperCase();
+        return inputValue.toUpperCase() === ('' + scope.matches[index].label).toUpperCase();
       }
 
       return false;
     };
 
+    //changes each time the user types, to recognize the answers to old requests
+    var inputId = 0;
+
     var getMatchesAsync = function(inputValue, evt) {
       var locals = {$viewValue: inputValue};
+      var requestInputId = inputId;
       isLoadingSetter(originalScope, true);
       isNoResultsSetter(originalScope, false);
       $q.when(parserResult.source(originalScope, locals)).then(function(matches) {
@@ -261,8 +266,8 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
               }
             }
 
-            if (showHint) {
-              var firstLabel = scope.matches[0].label;
+            if (showHint && scope.matches.length) {
+              var firstLabel = '' + scope.matches[0].label;
               if (angular.isString(inputValue) &&
                 inputValue.length > 0 &&
                 firstLabel.slice(0, inputValue.length).toUpperCase() === inputValue.toUpperCase()) {
@@ -276,10 +281,14 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
             isNoResultsSetter(originalScope, true);
           }
         }
-        if (onCurrentRequest) {
+        //the view value also changes without the user, for example when a match is selected
+        if (onCurrentRequest || requestInputId === inputId) {
           isLoadingSetter(originalScope, false);
         }
       }, function() {
+        if (requestInputId !== inputId) {
+          return;
+        }
         resetMatches();
         isLoadingSetter(originalScope, false);
         isNoResultsSetter(originalScope, true);
@@ -391,7 +400,7 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
        */
       if (scope.activeIdx === -1 && shouldSelect || evt.which === 9 && !!evt.shiftKey) {
         resetMatches();
-        scope.$digest();
+        originalScope.$apply();
         return;
       }
 
@@ -402,7 +411,7 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
           evt.stopPropagation();
 
           resetMatches();
-          originalScope.$digest();
+          originalScope.$apply();
           break;
         case 38: // up arrow
           scope.activeIdx = (scope.activeIdx > 0 ? scope.activeIdx : scope.matches.length) - 1;
@@ -473,7 +482,7 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
       if (element[0] !== evt.target && evt.which !== 3 && scope.matches.length !== 0) {
         resetMatches();
         if (!$rootScope.$$phase) {
-          originalScope.$digest();
+          originalScope.$apply();
         }
       }
     };
@@ -481,6 +490,10 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
     $document.on('click', dismissClickHandler);
 
     originalScope.$on('$destroy', function() {
+      //without this search, nothing else ends the loading of the request before it
+      if ($timeout.cancel(timeoutPromise)) {
+        isLoadingSetter(originalScope, false);
+      }
       $document.off('click', dismissClickHandler);
       if (appendToBody || appendTo) {
         $popup.remove();
@@ -501,7 +514,7 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
     var $popup = $compile(popUpEl)(scope);
 
     if (appendToBody) {
-      $document.find('body').append($popup);
+      $document.find('body').eq(0).append($popup); // <foreignObject> can have a body too
     } else if (appendTo) {
       angular.element(appendTo).eq(0).append($popup);
     } else {
@@ -518,6 +531,8 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
       //$parsers kick-in on all the changes coming from the view as well as manually triggered by $setViewValue
       modelCtrl.$parsers.unshift(function(inputValue) {
         hasFocus = true;
+        selected = false;
+        inputId++;
 
         if (minLength === 0 || inputValue && inputValue.length >= minLength) {
           if (waitTime > 0) {
@@ -528,6 +543,7 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
           }
         } else {
           isLoadingSetter(originalScope, false);
+          isNoResultsSetter(originalScope, false);
           cancelPreviousTimeout();
           resetMatches();
         }
@@ -677,12 +693,14 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
       return queryToEscape.replace(/([.?*+^$[\]\\(){}|-])/g, '\\$1');
     }
 
-    function escapeHtml(text) {
-      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    // Not "&": the browser shows entities as text, they cannot create elements
+    function escapeTags(text) {
+      return text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
     function containsHtml(matchItem) {
-      return /<.*>/g.test(matchItem);
+      var start = ('' + matchItem).indexOf('<');
+      return start !== -1 && ('' + matchItem).indexOf('>', start) !== -1;
     }
 
     return function(matchItem, query) {
@@ -698,7 +716,7 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
       }
       var parts = query ? ('' + matchItem).split(new RegExp('(' + escapeRegexp(query) + ')', 'gi')) : ['' + matchItem];
       return $sce.trustAsHtml(parts.map(function(part, i) {
-        return i % 2 ? '<strong>' + escapeHtml(part) + '</strong>' : escapeHtml(part);
+        return i % 2 ? '<strong>' + escapeTags(part) + '</strong>' : escapeTags(part);
       }).join(''));
     };
   }]);

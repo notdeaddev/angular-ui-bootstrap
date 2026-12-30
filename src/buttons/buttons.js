@@ -25,6 +25,7 @@ angular.module('ui.bootstrap.buttons', [])
       ngModelCtrl.$render = function() {
         element.toggleClass(buttonsCtrl.activeClass, angular.equals(ngModelCtrl.$modelValue, scope.$eval(attrs.uibBtnRadio)));
       };
+      ngModelCtrl.$viewChangeListeners.push(ngModelCtrl.$render); // with ng-model-options, the model changes later
 
       //ui->model
       element.on(buttonsCtrl.toggleEvent, function() {
@@ -77,6 +78,7 @@ angular.module('ui.bootstrap.buttons', [])
       ngModelCtrl.$render = function() {
         element.toggleClass(buttonsCtrl.activeClass, angular.equals(ngModelCtrl.$modelValue, getTrueValue()));
       };
+      ngModelCtrl.$viewChangeListeners.push(ngModelCtrl.$render); // with ng-model-options, the model changes later
 
       //ui->model
       element.on(buttonsCtrl.toggleEvent, function() {

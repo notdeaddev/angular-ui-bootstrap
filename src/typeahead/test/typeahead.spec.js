@@ -920,6 +920,249 @@ describe('typeahead tests', function() {
   });
 
   describe('non-regressions tests', function() {
+    it('should allow to submit the form with the hint of a required input', function() {
+      var element = prepareInputEl('<div><form><input required ng-model="result" uib-typeahead="item for item in source | filter:$viewValue" typeahead-show-hint="true"></form></div>');
+      expect(element.find('form')[0].checkValidity()).toBe(false);
+
+      element.find('input').last().val('ba').trigger('input');
+      element.find('input').last().trigger($.Event('keydown', {which: 13}));
+
+      expect($scope.result).toBe('bar');
+      expect(element.find('form')[0].checkValidity()).toBe(true);
+    });
+
+    it('issue 6060 - should update is-open outside of the scope of the input when it closes', function() {
+      $scope.popup = {};
+      var element = prepareInputEl('<div><b>{{popup.isOpen}}</b><p ng-if="true"><input ng-model="popup.result" uib-typeahead="item for item in source | filter:$viewValue" typeahead-is-open="popup.isOpen"></p></div>');
+      var isOpen = element.find('b');
+
+      changeInputValueTo(element, 'b');
+      expect(isOpen.text()).toBe('true');
+      $document.find('body').click();
+      expect(isOpen.text()).toBe('false');
+
+      changeInputValueTo(element, 'ba');
+      expect(isOpen.text()).toBe('true');
+      triggerKeyDown(element, 27);
+      expect(isOpen.text()).toBe('false');
+
+      changeInputValueTo(element, 'b');
+      expect(isOpen.text()).toBe('true');
+      triggerKeyDown(element, 9, {shiftKey: true});
+      expect(isOpen.text()).toBe('false');
+    });
+
+    it('should not search after it is destroyed', function() {
+      $scope.search = jasmine.createSpy('search').and.returnValue([]);
+      var element = prepareInputEl('<div><p ng-if="!hidden"><input ng-model="result" uib-typeahead="item for item in search($viewValue)" typeahead-wait-ms="100"></p></div>');
+      changeInputValueTo(element, 'b');
+
+      $scope.hidden = true;
+      $scope.$digest();
+      $timeout.verifyNoPendingTasks();
+      expect($scope.search).not.toHaveBeenCalled();
+    });
+
+    it('should end loading when it is destroyed', inject(function($q) {
+      var request;
+      $scope.vm = {};
+      $scope.search = jasmine.createSpy('search').and.callFake(function() {
+        request = $q.defer();
+        return request.promise;
+      });
+      var element = prepareInputEl('<div><p ng-if="!hidden"><input ng-model="vm.result" uib-typeahead="item for item in search()" typeahead-wait-ms="100" typeahead-loading="vm.loading"></p></div>');
+      changeInputValueTo(element, 'b');
+      $timeout.flush();
+      expect($scope.vm.loading).toBe(true);
+
+      // During the request: its answer ends the loading
+      $scope.hidden = true;
+      $scope.$digest();
+      expect($scope.vm.loading).toBe(true);
+      request.resolve(['bar']);
+      $scope.$digest();
+      expect($scope.vm.loading).toBe(false);
+
+      // During the wait time of the next search: its answer would be ignored
+      $scope.hidden = false;
+      $scope.$digest();
+      changeInputValueTo(element, 'f');
+      $timeout.flush();
+      changeInputValueTo(element, 'fo');
+      $scope.hidden = true;
+      $scope.$digest();
+      expect($scope.vm.loading).toBe(false);
+      request.resolve(['bar']);
+      $scope.$digest();
+      expect($scope.vm.loading).toBe(false);
+      expect($scope.search).toHaveBeenCalledTimes(2);
+    }));
+
+    it('should select on each blur, also after a first selection', function() {
+      var element = prepareInputEl('<div><input ng-model="result" uib-typeahead="item for item in source | filter:$viewValue" typeahead-select-on-blur="true"></div>');
+      changeInputValueTo(element, 'ba');
+      triggerKeyDown(element, 13);
+      expect($scope.result).toBe('bar');
+
+      changeInputValueTo(element, 'fo');
+      findInput(element).blur();
+      expect($scope.result).toBe('foo');
+    });
+
+    describe('input without text', function() {
+      it('issue 6093 - should reset no-results when the user deletes the text', function() {
+        var element = prepareInputEl('<div><input ng-model="result" uib-typeahead="item for item in source | filter:$viewValue" typeahead-no-results="noResults"></div>');
+        changeInputValueTo(element, 'zzz');
+        expect($scope.noResults).toBe(true);
+
+        changeInputValueTo(element, '');
+        expect($scope.noResults).toBe(false);
+      });
+
+      // Blur happens at mousedown: a change of the page then would move or remove what the user clicks
+      describe('after blur when it is not editable', function() {
+        var element, request;
+
+        beforeEach(inject(function($q) {
+          $scope.search = function() {
+            request = $q.defer();
+            return request.promise;
+          };
+          $scope.create = jasmine.createSpy('create');
+          element = prepareInputEl('<div><input ng-model="result" uib-typeahead="item for item in search()" typeahead-no-results="noResults" typeahead-loading="isLoading" typeahead-editable="false">' +
+            '<p ng-if="isLoading">Loading</p><p ng-if="noResults">No results <a ng-click="create()">Create</a></p><button>Save</button></div>');
+          element.appendTo($document.find('body'));
+        }));
+
+        afterEach(function() {
+          element.remove();
+        });
+
+        function blurDoesNotMoveTheButton() {
+          var button = element.find('button')[0];
+          var top = button.offsetTop;
+          findInput(element).blur();
+          expect(findInput(element).val()).toBe('');
+          expect(button.offsetTop).toBe(top);
+        }
+
+        it('should keep no-results, so that the user can click what it shows', function() {
+          changeInputValueTo(element, 'z');
+          request.resolve([]);
+          $scope.$digest();
+
+          var link = element.find('a');
+          blurDoesNotMoveTheButton();
+          expect($scope.noResults).toBe(true);
+          link.click();
+          expect($scope.create).toHaveBeenCalled();
+        });
+
+        it('should keep loading until the answer', function() {
+          changeInputValueTo(element, 'z');
+          blurDoesNotMoveTheButton();
+          expect($scope.isLoading).toBe(true);
+
+          request.resolve([]);
+          $scope.$digest();
+          expect($scope.isLoading).toBe(false);
+          expect($scope.noResults).toBe(false);
+        });
+      });
+    });
+
+    describe('answers to requests', function() {
+      var requests, element;
+
+      beforeEach(inject(function($q) {
+        requests = {};
+        $scope.search = function(text) {
+          requests[text] = $q.defer();
+          return requests[text].promise;
+        };
+      }));
+
+      function prepare(attributes) {
+        element = prepareInputEl('<div><input ng-model="result" uib-typeahead="item for item in search($viewValue)" typeahead-loading="isLoading" typeahead-no-results="noResults" ' + (attributes || '') + '></div>');
+      }
+
+      function answer(text, method, value) {
+        requests[text][method](value);
+        $scope.$digest();
+      }
+
+      it('should end loading when a match is selected before the answer', function() {
+        prepare();
+        changeInputValueTo(element, 'b');
+        answer('b', 'resolve', ['bar']);
+        changeInputValueTo(element, 'ba');
+        triggerKeyDown(element, 13);
+        expect($scope.result).toBe('bar');
+
+        answer('ba', 'resolve', ['bar']);
+        expect($scope.isLoading).toBe(false);
+        expect(element).toBeClosed();
+      });
+
+      it('should end loading when the model changes before the answer', function() {
+        prepare();
+        changeInputValueTo(element, 'b');
+        $scope.result = 'other';
+        $scope.$digest();
+
+        answer('b', 'resolve', ['bar']);
+        expect($scope.isLoading).toBe(false);
+      });
+
+      it('issue 6282 - should end loading after blur when it is not editable', function() {
+        prepare('typeahead-editable="false"');
+        changeInputValueTo(element, 'b');
+        findInput(element).blur();
+
+        answer('b', 'resolve', ['bar']);
+        expect($scope.isLoading).toBe(false);
+      });
+
+      it('should ignore the failure of an old request', function() {
+        prepare();
+        changeInputValueTo(element, 'b');
+        changeInputValueTo(element, 'ba');
+        answer('b', 'reject');
+        expect($scope.isLoading).toBe(true);
+        expect($scope.noResults).toBe(false);
+
+        answer('ba', 'resolve', ['bar']);
+        changeInputValueTo(element, 'f');
+        changeInputValueTo(element, 'fo');
+        answer('fo', 'resolve', ['foo']);
+        answer('f', 'reject');
+        expect(element).toBeOpenWithActive(1, 0);
+        expect($scope.noResults).toBe(false);
+      });
+    });
+
+    it('should support labels that are not strings', function() {
+      $scope.numbers = [10, 25];
+      var element = prepareInputEl('<div><input ng-model="result" uib-typeahead="n for n in numbers | filter:$viewValue" typeahead-select-on-exact="true" typeahead-show-hint="true"></div>');
+
+      changeInputValueTo(element, '1');
+      expect(element).toBeOpenWithActive(1, 0);
+      expect(element.find('input').first().val()).toBe('10');
+
+      changeInputValueTo(element, '25');
+      expect($scope.result).toBe(25);
+    });
+
+    it('issue 6472 - should select on an exact match when it shows a hint', function() {
+      var element = prepareInputEl('<div><input ng-model="result" uib-typeahead="item for item in source | filter:$viewValue" typeahead-select-on-exact="true" typeahead-show-hint="true" typeahead-loading="isLoading"></div>');
+
+      changeInputValueTo(element, 'bar');
+
+      expect($scope.result).toBe('bar');
+      expect($scope.isLoading).toBe(false);
+      expect(element).toBeClosed();
+    });
+
 
     it('issue 231 - closes matches popup on click outside typeahead', function() {
       var element = prepareInputEl('<div><input ng-model="result" uib-typeahead="item for item in source | filter:$viewValue"></div>');
@@ -1387,6 +1630,21 @@ describe('typeahead tests', function() {
       $timeout.flush();
       expect(dropdown.css('top')).toEqual('500px');
     });
+  });
+
+  it('should append to the body of the page, not to the one of a foreignObject', function() {
+    var foreignObject = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
+    foreignObject.appendChild(document.createElementNS('http://www.w3.org/1999/xhtml', 'body'));
+    var element = angular.element('<div><input ng-model="result" uib-typeahead="item for item in source | filter:$viewValue" typeahead-append-to-body="true"></div>').append(foreignObject);
+    $document.find('body').append(element);
+    $compile(element)($scope);
+    changeInputValueTo(element, 'ba');
+
+    var popup = $document.find('ul.dropdown-menu');
+    expect(popup.length).toBe(1);
+    expect(popup.parent()[0]).toBe(document.body);
+    expect($document.find('body')).toBeOpenWithActive(2, 0);
+    element.remove();
   });
 
   describe('focus first', function() {

@@ -14,7 +14,7 @@ angular.module('ui.bootstrap.timepicker', [])
   templateUrl: 'uib/template/timepicker/timepicker.html'
 })
 
-.controller('UibTimepickerController', ['$scope', '$element', '$attrs', '$parse', '$log', '$locale', 'uibTimepickerConfig', function($scope, $element, $attrs, $parse, $log, $locale, timepickerConfig) {
+.controller('UibTimepickerController', ['$scope', '$element', '$attrs', '$parse', '$log', '$locale', 'uibTimepickerConfig', '$rootScope', function($scope, $element, $attrs, $parse, $log, $locale, timepickerConfig, $rootScope) {
   var hoursModelCtrl, minutesModelCtrl, secondsModelCtrl;
   var selected = new Date(),
     watchers = [],
@@ -339,16 +339,25 @@ angular.module('ui.bootstrap.timepicker', [])
       }
     };
 
-    hoursInputEl.on('blur', function(e) {
+    // Runs the listener in a digest: the current one if a focus() of the application causes the event
+    var onBlur = function(inputEl, listener) {
+      inputEl.on('blur', function() {
+        if ($rootScope.$$phase) {
+          $scope.$evalAsync(listener);
+        } else {
+          $scope.$apply(listener);
+        }
+      });
+    };
+
+    onBlur(hoursInputEl, function() {
       ngModelCtrl.$setTouched();
       if (modelIsEmpty()) {
         makeValid();
       } else if ($scope.hours === null || $scope.hours === '') {
         invalidate(true);
       } else if (!$scope.invalidHours && $scope.hours < 10) {
-        $scope.$apply(function() {
-          $scope.hours = pad($scope.hours, !padHours);
-        });
+        $scope.hours = pad($scope.hours, !padHours);
       }
     });
 
@@ -371,16 +380,14 @@ angular.module('ui.bootstrap.timepicker', [])
       }
     };
 
-    minutesInputEl.on('blur', function(e) {
+    onBlur(minutesInputEl, function() {
       ngModelCtrl.$setTouched();
       if (modelIsEmpty()) {
         makeValid();
       } else if ($scope.minutes === null) {
         invalidate(undefined, true);
       } else if (!$scope.invalidMinutes && $scope.minutes < 10) {
-        $scope.$apply(function() {
-          $scope.minutes = pad($scope.minutes);
-        });
+        $scope.minutes = pad($scope.minutes);
       }
     });
 
@@ -397,13 +404,11 @@ angular.module('ui.bootstrap.timepicker', [])
       }
     };
 
-    secondsInputEl.on('blur', function(e) {
+    onBlur(secondsInputEl, function() {
       if (modelIsEmpty()) {
         makeValid();
       } else if (!$scope.invalidSeconds && $scope.seconds < 10) {
-        $scope.$apply( function() {
-          $scope.seconds = pad($scope.seconds);
-        });
+        $scope.seconds = pad($scope.seconds);
       }
     });
 

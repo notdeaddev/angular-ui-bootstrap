@@ -1367,6 +1367,26 @@ describe('timepicker directive', function() {
     });
   });
 
+  it('should not look invalid after the inputs are cleared', function() {
+    element.find('input').slice(0, 2).each(function() {
+      angular.element(this).val('').trigger('input');
+    });
+    expect(element.find('.has-error').length).toBe(2);
+
+    element.find('input').eq(1).triggerHandler('blur');
+    expect(element.hasClass('ng-invalid-time')).toBe(false);
+    expect(element.find('.has-error').length).toBe(0);
+  });
+
+  it('should pad the value when it loses the focus during a digest', function() {
+    var hoursInput = element.find('input').eq(0);
+    hoursInput.val('5').trigger('input');
+    $rootScope.$apply(function() {
+      hoursInput.triggerHandler('blur');
+    });
+    expect(hoursInput.val()).toBe('05');
+  });
+
   describe('when model is not a Date', function() {
     beforeEach(inject(function() {
       element = $compile('<div uib-timepicker ng-model="time"></div>')($rootScope);

@@ -728,6 +728,25 @@ describe('date parser', function() {
     expectParse('8.3.2015 3 PM 05', 'd.M.yyyy h a mm', new Date(2015, 2, 8, 15, 5));
   });
 
+  it('should keep the parsers that applications wrote for other languages', inject(function($locale) {
+    $locale.id = 'de';
+    $locale.DATETIME_FORMATS = angular.extend({}, $locale.DATETIME_FORMATS, {AMPMS: ['vorm.', 'nachm.']});
+    dateParser.init();
+    var original = dateParser.getParser('a');
+    dateParser.overrideParser('a', function(value) {
+      original.call(this, value === 'nachm.' ? 'PM' : 'AM');
+    });
+    expectParse('8.3.2015 3:05 nachm.', 'd.M.yyyy h:mm a', new Date(2015, 2, 8, 15, 5));
+
+    dateParser.overrideParser('a', function(value) {
+      this.pm = value === 'nachm.';
+    });
+    dateParser.overrideParser('h', function(value) {
+      this.hours = +value % 12 + (this.pm ? 12 : 0);
+    });
+    expectParse('8.3.2015 nachm. 3:05', 'd.M.yyyy a h:mm', new Date(2015, 2, 8, 15, 5));
+  }));
+
   it('should not parse non-string inputs', function() {
     expectParse(123456, 'dd.MM.yyyy', 123456);
     var date = new Date();

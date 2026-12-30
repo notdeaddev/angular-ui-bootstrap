@@ -184,7 +184,8 @@ angular.module('ui.bootstrap.dateparser', [])
           }
 
           // The hours are already right with a 24-hour code
-          if (value === $locale.DATETIME_FORMATS.AMPMS[1] && this.hours < 12) {
+          // 'PM' is for the applications that call this parser with it, in any language
+          if ((value === 'PM' || value === $locale.DATETIME_FORMATS.AMPMS[1]) && this.hours < 12) {
             this.hours += 12;
           }
         },
@@ -263,6 +264,7 @@ angular.module('ui.bootstrap.dateparser', [])
     if (f && angular.isFunction(parser)) {
       this.parsers = {};
       f.apply = parser;
+      f.overridden = true;
     }
   }.bind(this);
 
@@ -316,6 +318,7 @@ angular.module('ui.bootstrap.dateparser', [])
           index: index,
           key: data.key,
           apply: data.apply,
+          overridden: data.overridden,
           matcher: data.regex
         });
       }
@@ -334,7 +337,7 @@ angular.module('ui.bootstrap.dateparser', [])
       mapper.group = i + 1;
       if (/^h/i.test(mapper.key)) {
         hours = mapper.index;
-      } else if (mapper.key === 'a') {
+      } else if (mapper.key === 'a' && !mapper.overridden) {
         meridian = mapper.index;
       }
     });

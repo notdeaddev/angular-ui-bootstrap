@@ -114,6 +114,45 @@ describe('uib-alert', function() {
     expect(scope.removeAlert).toHaveBeenCalled();
   });
 
+  it('should not close another alert after the timeout of a closed one', function() {
+    scope.alerts = [{msg: 'first'}, {msg: 'second'}];
+    element = $compile('<div><div uib-alert ng-repeat="alert in alerts" close="alerts.splice($index, 1)" ' +
+      'dismiss-on-timeout="{{$first ? 500 : 60000}}">{{alert.msg}}</div></div>')(scope);
+    scope.$digest();
+
+    findCloseButton(0).click();
+    expect(scope.alerts.length).toBe(1);
+    $timeout.flush(1000);
+    expect(scope.alerts.length).toBe(1);
+    expect(scope.alerts[0].msg).toBe('second');
+  });
+
+  it('should close after the timeout when the view of the alert is destroyed before', function() {
+    scope.alerts = [{msg: 'first'}];
+    scope.remove = function(alert) {
+      scope.alerts.splice(scope.alerts.indexOf(alert), 1);
+    };
+    var view = scope.$new();
+    $compile('<div><div uib-alert ng-repeat="alert in alerts" close="remove(alert)" dismiss-on-timeout="500"></div></div>')(view);
+    scope.$digest();
+
+    view.$destroy();
+    $timeout.flush(1000);
+    expect(scope.alerts).toEqual([]);
+  });
+
+  it('should close after the timeout when the list of alerts is refreshed more often', function() {
+    scope.remove = jasmine.createSpy('remove');
+    scope.alerts = [{id: 1}];
+    $compile('<div><div uib-alert ng-repeat="alert in alerts" close="remove(alert.id)" dismiss-on-timeout="500"></div></div>')(scope);
+    scope.$digest();
+
+    $timeout.flush(300);
+    scope.$apply('alerts = [{id: 1}]');
+    $timeout.flush(300);
+    expect(scope.remove).toHaveBeenCalledWith(1);
+  });
+
   it('should not close immediately with a dynamic dismiss-on-timeout', function() {
     scope.removeAlert = jasmine.createSpy();
     scope.dismissTime = 500;

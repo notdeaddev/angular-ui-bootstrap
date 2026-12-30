@@ -12,9 +12,22 @@ angular.module('ui.bootstrap.alert', [])
     $interpolate($attrs.dismissOnTimeout)($scope.$parent) : null;
 
   if (dismissOnTimeout) {
-    $timeout(function() {
+    var dismissTimeout = $timeout(function() {
       $scope.close();
     }, parseInt(dismissOnTimeout, 10));
+
+    // Do not close twice: it could close another alert, for example with close="alerts.splice($index, 1)".
+    // An alert that is destroyed for another reason, like a change of view, still closes after its timeout.
+    var close = $scope.close, closed;
+    $scope.close = function(locals) {
+      closed = true;
+      return close(locals);
+    };
+    $scope.$on('$destroy', function() {
+      if (closed) {
+        $timeout.cancel(dismissTimeout);
+      }
+    });
   }
 }])
 

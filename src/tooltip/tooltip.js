@@ -495,13 +495,19 @@ angular.module('ui.bootstrap.tooltip', ['ui.bootstrap.position', 'ui.bootstrap.s
               }
             }
 
+            // The path of the event has the elements that another handler of the click removed from the page
+            function isClickInside(e, elem) {
+              var event = e.originalEvent || e;
+              return elem.contains(e.target) || !!event.composedPath && event.composedPath().indexOf(elem) !== -1;
+            }
+
             // hide tooltips/popovers for outsideClick trigger
             function bodyHideTooltipBind(e) {
               if (!ttScope || !ttScope.isOpen || !tooltip) {
                 return;
               }
               // make sure the tooltip/popover link or tool tooltip/popover itself were not clicked
-              if (!element[0].contains(e.target) && !tooltip[0].contains(e.target)) {
+              if (!isClickInside(e, element[0]) && !isClickInside(e, tooltip[0])) {
                 hideTooltipBind();
               }
             }

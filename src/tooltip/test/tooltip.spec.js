@@ -650,6 +650,34 @@ describe('tooltip', function() {
       expect(tooltipScope.isOpen).toBeFalsy();
     }));
 
+    it('should not hide with "outsideClick" when a click inside of the tooltip or its element removes the target', inject(function($compile, $document) {
+      scope.first = true;
+      elmBody = $compile(
+        '<div><button uib-tooltip="tooltip text" tooltip-animation="false" tooltip-trigger="\'outsideClick\'"><i ng-if="first">1</i><i ng-if="!first">2</i></button></div>'
+      )(scope);
+      $document.find('body').append(elmBody);
+      scope.$digest();
+      elm = elmBody.find('button');
+      elm.on('click', function() {
+        scope.$apply('first = !first');
+      });
+
+      elm.find('i')[0].click();
+      expect(elmBody.find('.tooltip').length).toBe(1);
+
+      var button = angular.element('<b>').appendTo(elmBody.find('.tooltip')).on('click', function() {
+        button.remove();
+      });
+      button[0].click();
+      scope.$digest();
+      expect(elmBody.find('.tooltip').length).toBe(1);
+
+      $document.find('body')[0].click();
+      scope.$digest();
+      expect(elmBody.find('.tooltip').length).toBe(0);
+      elmBody.remove();
+    }));
+
     it('should support objects', inject(function($compile) {
       elmBody = angular.element(
         '<div><input uib-tooltip="Hello!" tooltip-trigger="{show: \'hide\'}" /></div>'

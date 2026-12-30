@@ -2022,6 +2022,25 @@ describe('$uibModal', function() {
       expect(document.activeElement.id).toBe('above');
     });
 
+    it('should not move the focus out of the modal above when another one is closed', function() {
+      var opener = angular.element('<button id="page-opener">Open</button>');
+      angular.element(document.body).append(opener);
+      opener[0].focus();
+      var below = open({template: '<div><button id="below-opener">Open</button></div>'});
+      document.getElementById('below-opener').focus();
+      var above = open({template: '<div><input id="above"></div>'});
+      document.getElementById('above').focus();
+
+      close(below);
+      expect($document).toHaveModalsOpen(1);
+      expect(document.activeElement.id).toBe('above');
+
+      // Its own opener was in the closed modal
+      close(above);
+      expect(document.activeElement.id).toBe('page-opener');
+      opener.remove();
+    });
+
     it('should have top class only on top window', function () {
       var modal1 = open({template: '<div>Content1</div>', windowClass: 'modal1', windowTopClass: 'modal-top'});
       expect($document.find('div.modal1')).toHaveClass('modal-top');

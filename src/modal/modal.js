@@ -262,6 +262,7 @@ angular.module('ui.bootstrap.modal', ['ui.bootstrap.multiMap', 'ui.bootstrap.sta
       function removeModalWindow(modalInstance, elementToReceiveFocus) {
         var modalWindow = openedWindows.get(modalInstance).value;
         var appendToElement = modalWindow.appendTo;
+        var isTop = openedWindows.top().key === modalInstance;
 
         //clean up the stack
         openedWindows.remove(modalInstance);
@@ -286,6 +287,21 @@ angular.module('ui.bootstrap.modal', ['ui.bootstrap.multiMap', 'ui.bootstrap.sta
           toggleTopWindowClass(true);
         }, modalWindow.closedDeferred);
         checkRemoveBackdrop();
+
+        if (!isTop) {
+          //the modals that were opened from this one give the focus back to its own opener
+          openedWindows.keys().forEach(function(key) {
+            var otherWindow = openedWindows.get(key).value;
+            if (modalWindow.modalDomEl[0].contains(otherWindow.modalOpener)) {
+              otherWindow.modalOpener = elementToReceiveFocus;
+            }
+          });
+
+          //do not take the focus of the modal above
+          if (!modalWindow.modalDomEl[0].contains($document[0].activeElement)) {
+            return;
+          }
+        }
 
         //move focus to specified element if available, or else to body
         if (elementToReceiveFocus && elementToReceiveFocus.focus) {

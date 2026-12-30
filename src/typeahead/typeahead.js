@@ -693,8 +693,9 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
       return queryToEscape.replace(/([.?*+^$[\]\\(){}|-])/g, '\\$1');
     }
 
-    function escapeHtml(text) {
-      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    // Not "&": the browser shows entities as text, they cannot create elements
+    function escapeTags(text) {
+      return text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
     function containsHtml(matchItem) {
@@ -715,7 +716,7 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
       }
       var parts = query ? ('' + matchItem).split(new RegExp('(' + escapeRegexp(query) + ')', 'gi')) : ['' + matchItem];
       return $sce.trustAsHtml(parts.map(function(part, i) {
-        return i % 2 ? '<strong>' + escapeHtml(part) + '</strong>' : escapeHtml(part);
+        return i % 2 ? '<strong>' + escapeTags(part) + '</strong>' : escapeTags(part);
       }).join(''));
     };
   }]);

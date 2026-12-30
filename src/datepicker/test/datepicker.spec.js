@@ -1567,6 +1567,12 @@ describe('datepicker', function() {
       it('shows the correct title', function() {
         expect(getTitle()).toBe('November 1980');
       });
+
+      it('does not alter the option when the user navigates', function() {
+        clickNextButton();
+        expect(getTitle()).toBe('December 1980');
+        expect($rootScope.options.initDate).toEqual(new Date('November 9, 1980'));
+      });
     });
 
     describe('`datepicker-mode`', function() {

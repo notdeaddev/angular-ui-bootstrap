@@ -1,0 +1,95 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch: # builds and tests the release, but publishes nothing
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the tag is the version of package.json
+        if: github.event_name == 'push'
+        run: |
+          version=$(jq -r .version package.json)
+          if [ "$GITHUB_REF" != "refs/tags/v$version" ]; then
+            echo "::error::package.json has the version $version, but this is $GITHUB_REF"
+            exit 1
+          fi
+      - uses: ./.github/actions/setup
+        with:
+          browser: chromium
+      - run: npm run test:package
+      - name: Extract the entry of this version from the changelog, without its title
+        run: |
+          version=$(jq -r .version package.json)
+          awk -v id="\"$version\"" '/^<a name=/{ found = index($0, id); next } found && !/^# /' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::error::CHANGELOG.md has no entry for $version"
+            exit 1
+          fi
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: |
+            notes.md
+            build/package.tgz
+
+  github:
+    needs: [test, build]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+      - run: |
+          if ! gh release view "$TAG"; then
+            mv build/package.tgz "angular-ui-bootstrap-$TAG.tgz"
+            gh release create "$TAG" "angular-ui-bootstrap-$TAG.tgz" --verify-tag --title "$TAG" --notes-file notes.md
+          fi
+
+  npm:
+    needs: [test, build]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # for trusted publishing, and for the provenance
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+      - run: |
+          package=$(jq -r '"\(.name)@\(.version)"' package.json)
+          if [ -n "$(npm view "$package" version 2>/dev/null)" ]; then
+            echo "$package is already published"
+          else
+            npm publish ./build/package.tgz --access public --provenance
+          fi

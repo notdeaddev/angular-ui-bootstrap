@@ -920,6 +920,27 @@ describe('typeahead tests', function() {
   });
 
   describe('non-regressions tests', function() {
+    it('issue 6060 - should update is-open outside of the scope of the input when it closes', function() {
+      $scope.popup = {};
+      var element = prepareInputEl('<div><b>{{popup.isOpen}}</b><p ng-if="true"><input ng-model="popup.result" uib-typeahead="item for item in source | filter:$viewValue" typeahead-is-open="popup.isOpen"></p></div>');
+      var isOpen = element.find('b');
+
+      changeInputValueTo(element, 'b');
+      expect(isOpen.text()).toBe('true');
+      $document.find('body').click();
+      expect(isOpen.text()).toBe('false');
+
+      changeInputValueTo(element, 'ba');
+      expect(isOpen.text()).toBe('true');
+      triggerKeyDown(element, 27);
+      expect(isOpen.text()).toBe('false');
+
+      changeInputValueTo(element, 'b');
+      expect(isOpen.text()).toBe('true');
+      triggerKeyDown(element, 9, {shiftKey: true});
+      expect(isOpen.text()).toBe('false');
+    });
+
     it('should not search after it is destroyed', function() {
       $scope.search = jasmine.createSpy('search').and.returnValue([]);
       var element = prepareInputEl('<div><p ng-if="!hidden"><input ng-model="result" uib-typeahead="item for item in search($viewValue)" typeahead-wait-ms="100"></p></div>');

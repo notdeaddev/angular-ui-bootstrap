@@ -48,5 +48,9 @@ describe('stacked map', function() {
 
   it('should ignore removal of non-existing elements', function() {
     expect(stackedMap.remove('non-existing')).toBeUndefined();
+
+    stackedMap.add('foo', 'foo_value');
+    expect(stackedMap.remove('non-existing')).toBeUndefined();
+    expect(stackedMap.keys()).toEqual(['foo']);
   });
 });

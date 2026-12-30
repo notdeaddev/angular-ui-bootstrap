@@ -33,14 +33,11 @@ angular.module('ui.bootstrap.stackedMap', [])
             return stack[stack.length - 1];
           },
           remove: function(key) {
-            var idx = -1;
             for (var i = 0; i < stack.length; i++) {
               if (key === stack[i].key) {
-                idx = i;
-                break;
+                return stack.splice(i, 1)[0];
               }
             }
-            return stack.splice(idx, 1)[0];
           },
           removeTop: function() {
             return stack.pop();

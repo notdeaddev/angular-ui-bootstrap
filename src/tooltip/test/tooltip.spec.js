@@ -209,6 +209,22 @@ describe('tooltip', function() {
     expect(elmBody.children().length).toBe(0);
   }));
 
+  it('should still close with Escape when the scope of another tooltip is destroyed', inject(function($compile) {
+    trigger(elm, 'mouseenter');
+    expect(tooltipScope.isOpen).toBe(true);
+
+    var otherScope = scope.$new();
+    elmBody.append($compile('<span uib-tooltip="other">Other</span>')(otherScope));
+    otherScope.$digest();
+    otherScope.$destroy();
+
+    var e = $.Event('keyup');
+    e.which = 27;
+    $document.trigger(e);
+    scope.$digest();
+    expect(tooltipScope.isOpen).toBe(false);
+  }));
+
   it('issue 1191 - scope on the popup should always be child of correct element scope', function() {
     var ttScope;
     trigger(elm, 'mouseenter');

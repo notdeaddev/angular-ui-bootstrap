@@ -2,11 +2,12 @@ angular.module('ui.bootstrap.tabs', [])
 
 .controller('UibTabsetController', ['$scope', function ($scope) {
   var ctrl = this,
-    oldIndex;
+    oldIndex, missingIndex;
   ctrl.tabs = [];
 
   ctrl.select = function(index, evt) {
     if (!destroyed) {
+      missingIndex = undefined;
       var previousIndex = findTabIndex(oldIndex);
       var previousSelected = ctrl.tabs[previousIndex];
       var selected = ctrl.tabs[index];
@@ -47,7 +48,7 @@ angular.module('ui.bootstrap.tabs', [])
       index: tab.index
     });
 
-    if (tab.index === ctrl.active || !angular.isDefined(ctrl.active) && ctrl.tabs.length === 1) {
+    if (tab.index === ctrl.active || ctrl.active === null && angular.isDefined(missingIndex) && tab.index === missingIndex || !angular.isDefined(ctrl.active) && ctrl.tabs.length === 1) {
       var newActiveIndex = findTabIndex(tab.index);
       ctrl.select(newActiveIndex);
     }
@@ -85,7 +86,11 @@ angular.module('ui.bootstrap.tabs', [])
 
   $scope.$watch('tabset.active', function(val) {
     if (angular.isDefined(val) && val !== oldIndex) {
-      ctrl.select(findTabIndex(val));
+      var index = findTabIndex(val);
+      ctrl.select(index);
+      if (angular.isUndefined(index)) {
+        missingIndex = val; // the tab can be added in the same digest
+      }
     }
   });
 

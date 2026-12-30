@@ -841,6 +841,27 @@ describe('tabs', function() {
       });
     });
 
+    it('should activate a tab that is added in the same digest', inject(function($compile, $rootScope) {
+      scope = $rootScope.$new();
+      scope.list = [1, 2];
+      scope.active = 1;
+      elm = $compile('<uib-tabset active="active"><uib-tab index="i" ng-repeat="i in list" heading="tab {{i}}">content {{i}}</uib-tab></uib-tabset>')(scope);
+      scope.$apply();
+
+      scope.$apply('list = [1, 2, 3]; active = 3');
+      expect(scope.active).toBe(3);
+      expect(titles().filter('.active').text().trim()).toBe('tab 3');
+      expect(contents().filter('.active').text().trim()).toBe('content 3');
+
+      // Not when another tab was selected in the meantime
+      scope.$apply('active = 4');
+      expect(titles().filter('.active').length).toBe(0);
+      scope.$apply('active = 1');
+      scope.$apply('list = [1, 2, 3, 4]');
+      expect(scope.active).toBe(1);
+      expect(titles().filter('.active').text().trim()).toBe('tab 1');
+    }));
+
     it('should not select tabs when being destroyed', inject(function($controller, $compile, $rootScope) {
       var selectList = [],
         deselectList = [],

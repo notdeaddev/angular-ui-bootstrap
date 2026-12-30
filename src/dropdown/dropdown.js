@@ -432,8 +432,20 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
         dropdownCtrl.dropdownMenuTemplateUrl = tplUrl;
       }
 
-      if (!dropdownCtrl.dropdownMenu) {
+      // The menu may have an ng-if, which destroys its scope before the animation that removes the element.
+      // A template replaces the element, so then the dropdown keeps the menu.
+      var menuScope = dropdownCtrl.dropdownMenuScope;
+      if (!dropdownCtrl.dropdownMenu || menuScope && menuScope.$$destroyed) {
         dropdownCtrl.dropdownMenu = element;
+        dropdownCtrl.dropdownMenuScope = tplUrl ? null : scope;
+
+        if (!tplUrl) {
+          element.on('$destroy', function() {
+            if (dropdownCtrl.dropdownMenu === element) {
+              dropdownCtrl.dropdownMenu = null;
+            }
+          });
+        }
       }
     }
   };

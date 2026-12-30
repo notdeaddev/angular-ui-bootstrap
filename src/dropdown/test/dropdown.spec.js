@@ -690,6 +690,64 @@ describe('uib-dropdown', function() {
     });
   });
 
+  describe('using a menu with ng-if', function() {
+    it('should use the current menu', function() {
+      $rootScope.hasMenu = true;
+      element = $compile('<div uib-dropdown keyboard-nav auto-close="outsideClick"><button uib-dropdown-toggle></button><ul uib-dropdown-menu ng-if="hasMenu"><li><a href>Hello</a></li></ul></div>')($rootScope);
+      $document.find('body').append(element);
+      $rootScope.$digest();
+      $rootScope.$apply('hasMenu = false');
+      $rootScope.$apply('hasMenu = true');
+
+      element.find('button').click();
+      triggerKeyDown(element.find('button'), 40);
+      expect(element.find('ul a')).toHaveFocus();
+      element.find('ul a').click();
+      expect(element).toHaveClass(dropdownConfig.openClass);
+    });
+
+    it('should use the current menu when an animation removes the previous one', function() {
+      var previous;
+      spyOn($animate, 'leave').and.callFake(function(elem) {
+        previous = elem;
+        return {done: angular.noop};
+      });
+      $rootScope.hasMenu = true;
+      element = $compile('<div uib-dropdown dropdown-append-to-body><button uib-dropdown-toggle></button><ul uib-dropdown-menu ng-if="hasMenu"><li>Hello</li></ul></div>')($rootScope);
+      $document.find('body').append(element);
+      $rootScope.$digest();
+      $rootScope.$apply('hasMenu = false');
+      $rootScope.$apply('hasMenu = true');
+      var menu = element.find('ul').not(previous);
+      expect(menu.length).toBe(1);
+
+      element.find('button').click();
+      expect(menu.parent()[0]).toBe(document.body);
+      element.find('button').click();
+      expect(menu.parent()[0]).toBe(element[0]);
+
+      previous.remove();
+      element.find('button').click();
+      expect(menu.parent()[0]).toBe(document.body);
+    });
+
+    it('should show one menu when it has a template', function() {
+      $templateCache.put('custom.html', '<ul class="dropdown-menu custom"><li>Item 1</li></ul>');
+      $rootScope.hasMenu = true;
+      element = $compile('<div uib-dropdown><button uib-dropdown-toggle></button><ul uib-dropdown-menu template-url="custom.html" ng-if="hasMenu"></ul></div>')($rootScope);
+      $document.find('body').append(element);
+      $rootScope.$digest();
+      element.find('button').click();
+      $rootScope.$apply('hasMenu = false');
+      $rootScope.$apply('hasMenu = true');
+
+      element.find('button').click();
+      expect(element.find('.custom').length).toBe(0);
+      element.find('button').click();
+      expect(element.find('.custom').length).toBe(1);
+    });
+  });
+
   describe('using is-open', function() {
     describe('with uib-dropdown-toggle', function() {
       beforeEach(function() {

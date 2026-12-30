@@ -611,6 +611,38 @@ describe('uib-dropdown', function() {
     });
   });
 
+  describe('using a template that is loaded later', function() {
+    var $httpBackend;
+
+    beforeEach(inject(function(_$httpBackend_) {
+      $httpBackend = _$httpBackend_;
+      $httpBackend.whenGET('slow.html').respond('<ul class="dropdown-menu"><li>Item 1</li></ul>');
+      element = $compile('<div uib-dropdown><button uib-dropdown-toggle></button><ul uib-dropdown-menu template-url="slow.html"></ul></div>')($rootScope);
+      $rootScope.$digest();
+    }));
+
+    it('should not show it if the dropdown is closed', function() {
+      element.find('button').click();
+      element.find('button').click();
+      $httpBackend.flush();
+      expect(element.find('li').length).toBe(0);
+    });
+
+    it('should compile it once if the dropdown is closed and opened again', function() {
+      element.find('button').click();
+      element.find('button').click();
+      element.find('button').click();
+      var dropdownScope = $rootScope.$$childTail;
+      $httpBackend.flush();
+      expect(element.find('li').length).toBe(1);
+      expect(dropdownScope.$$childHead).not.toBe(null);
+      expect(dropdownScope.$$childHead).toBe(dropdownScope.$$childTail);
+
+      element.find('button').click();
+      expect(dropdownScope.$$childHead).toBe(null);
+    });
+  });
+
   describe('using dropdown-append-to-body with a template', function() {
     it('should show the menu below the toggle', function() {
       $templateCache.put('custom.html', '<ul class="dropdown-menu" id="dropdown-menu" style="position: absolute; margin: 0"><li>Item 1</li></ul>');

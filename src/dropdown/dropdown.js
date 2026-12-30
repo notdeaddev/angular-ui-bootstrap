@@ -367,6 +367,11 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
     if (isOpen) {
       if (self.dropdownMenuTemplateUrl) {
         $templateRequest(self.dropdownMenuTemplateUrl).then(function(tplContent) {
+          // It may be closed, or closed and opened again, since the request
+          if (!scope.isOpen || scope.$$destroyed || templateScope) {
+            return;
+          }
+
           templateScope = scope.$new();
           $compile($$uibTrustedHtml(tplContent.trim()))(templateScope, function(dropdownElement) {
             var newEl = dropdownElement;
@@ -386,6 +391,7 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
       if (self.dropdownMenuTemplateUrl) {
         if (templateScope) {
           templateScope.$destroy();
+          templateScope = null;
         }
         var newEl = angular.element('<ul></ul>').addClass('dropdown-menu');
         self.dropdownMenu.replaceWith(newEl);

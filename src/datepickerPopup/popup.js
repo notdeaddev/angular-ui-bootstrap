@@ -294,6 +294,7 @@ function($scope, $element, $attrs, $compile, $log, $parse, $window, $document, $
         $scope.isOpen = false;
       }
     } else {
+      $timeout.cancel(openTimeout);
       $document.off('click', documentClickBind);
       if (scrollParentEl) {
         scrollParentEl.off('scroll', positionPopup);

@@ -1410,6 +1410,20 @@ describe('datepicker popup', function() {
     expect($document.on).not.toHaveBeenCalled();
   }));
 
+  it('should not listen to the document after it is closed while opening', inject(function($document, $timeout, $window) {
+    $rootScope.isopen = true;
+    $compile('<div><input uib-datepicker-popup ng-model="date" is-open="isopen"></div>')($rootScope);
+    $rootScope.$digest();
+    $rootScope.isopen = false;
+    $rootScope.$digest();
+    spyOn($document, 'on');
+    spyOn($window, 'addEventListener');
+    $timeout(angular.noop); // so that there is something to flush
+    $timeout.flush();
+    expect($document.on).not.toHaveBeenCalled();
+    expect($window.addEventListener).not.toHaveBeenCalled();
+  }));
+
   describe('with an append-to-body attribute', function() {
     beforeEach(function() {
       $rootScope.date = new Date();

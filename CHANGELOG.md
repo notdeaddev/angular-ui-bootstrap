@@ -1,3 +1,71 @@
+<a name="2.6.0"></a>
+# 2.6.0
+
+The first version of the npm package `@notdeaddev/angular-ui-bootstrap`. It replaces `angular-ui-bootstrap` 2.5.6 without changes in most applications: read "Before you upgrade" below. The specs run with AngularJS 1.8.3 and 1.10, and with jQuery 2.2 and 3; the examples are tested in Chrome and Firefox, with and without jQuery.
+
+
+### Security
+
+* **typeahead:** without the module `ngSanitize`, the HTML in the labels of the matches could run scripts, for example in the name of another user. The tags are now shown as text. With `ngSanitize`, nothing changes.
+
+
+### Features
+
+* The components work on a page with Trusted Types (`require-trusted-types-for 'script'`), with AngularJS 1.10 and without jQuery
+
+
+### Before you upgrade
+
+* **typeahead:** to keep HTML in the labels, add the module `ngSanitize` to your application
+* **datepickerPopup:** with AngularJS 1.7 and later, a text that is not a date is reported as `$error.date`, as documented, instead of `$error.parse`
+* **datepickerPopup:** a popup without a value opens at `initDate` each time, and not at the last month that the user looked at. If an ancestor has `ng-model-options` with a time zone, `minDate` and `maxDate` are local dates.
+* **dateparser:** if your application adds the 12 hours of PM itself in a language other than English, check it, because the parser now does it
+* **dropdown, tooltip, popover:** the position changes where it was wrong. Remove the CSS that compensates for it.
+* **modal:** controllers that are ES6 classes with `bindToController` now have `$close`, `$dismiss`, `$resolve` and the properties of the scope, unless they define their own. They are set after the constructor.
+
+
+### Bug Fixes
+
+* **accordion:** do not toggle a group with a space typed in a field of its heading
+* **alert:** do not close another alert after `dismiss-on-timeout`, when the user already closed this one
+* **buttons:** show the new state at once when `ng-model-options` has a `debounce`
+* **carousel:** follow the slides when they are removed, inserted or sorted (upstream issue 6320)
+* **carousel:** the attribute `active` is optional
+* **collapse:** do not stay open after two quick changes
+* **dateparser:** parse PM in languages other than English, and before the hours
+* **dateparser:** do not move a date with PM and a 24-hour code, such as `15:05 PM`, to the next day
+* **dateparser:** support the locales without all the names, the text after an escaped quote, and months that are shorter than the one of the base date
+* **datepicker:** show the right selected date with several date pickers in one `ng-repeat` (6318, 6401)
+* **datepicker:** do not change `initDate` when the user navigates (6585, 6636)
+* **datepicker:** do not skip short months with the keyboard, and keep the focus when the mode changes (6620)
+* **datepickerPopup:** the calendar follows a `datetime-local` input without seconds
+* **datepickerPopup:** do not leave listeners when it is closed or destroyed while it opens
+* **dropdown:** do not take the focus from the field that the user clicks (6410, 6459, 6493)
+* **dropdown:** move one element at a time with the arrow keys, also after another dropdown was open (6335), and do not throw when the menu is empty
+* **dropdown:** show a menu with `template-url` and `dropdown-append-to-body` (6323)
+* **dropdown:** align a menu with `dropdown-append-to` or `dropdown-append-to-body` with its toggle, whatever the position, the scrollbar and the margins of the container
+* **dropdown:** support a menu with `ng-if`, clean up when an open dropdown is destroyed, and call `on-toggle` when another dropdown is open
+* **modal:** do not close when the user presses the mouse in the content and releases it outside (5810)
+* **modal:** do not report a dismissed modal as "Possibly unhandled rejection" (6501). If you call `result.then()` without a second function, you still get the message.
+* **modal:** keep the focus in the top modal, and the page behind it hidden from screen readers
+* **modal:** resolve `rendered` for a modal that opens below another one
+* **multiMap:** export the name of the module
+* **position:** use the viewport for `auto` placements when the body has an `overflow`, and do not count its margins as a scrollbar
+* **rating:** start the keyboard navigation from the value of the model
+* **tabs:** follow the changes of the index of a tab (6077), activate a tab that is added in the same digest, and support a string as index (6617)
+* **timepicker:** support the days when daylight saving time changes, and `null` as `min` or `max`
+* **timepicker:** update the page when an input loses the focus (6417)
+* **tooltip, popover:** close with Escape after another tooltip was destroyed
+* **tooltip, popover:** do not close with `outsideClick` when a click inside removes its target, for example in a date picker (6267, 6565)
+* **tooltip, popover:** do not throw or leave a scope when it is destroyed or closed while it opens
+* **tooltip, dropdown, typeahead, datepickerPopup:** append to the body of the page, and not to the one in an SVG `foreignObject` (6597, 6598)
+* **typeahead:** end `typeahead-loading` when a request fails or the input is removed, and ignore the failures of old requests (6282)
+* **typeahead:** support `typeahead-show-hint` together with `typeahead-select-on-exact` (6472), and numbers as labels
+* **typeahead:** reset `typeahead-no-results` when the user deletes the text, and update `typeahead-is-open` when the matches close (6060)
+* **typeahead:** `typeahead-select-on-blur` also works after the first selection
+
+
+
 <a name="2.5.0"></a>
 # [2.5.0](https://github.com/angular-ui/bootstrap/compare/2.4.0...v2.5.0) (2017-01-28)
 

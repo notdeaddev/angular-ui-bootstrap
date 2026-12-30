@@ -31,7 +31,8 @@
     "prettier": "prettier . --write",
     "prettier:check": "prettier . --check",
     "test": "npm run build && node scripts/test-unit.js",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:package": "node scripts/test-package.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

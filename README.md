@@ -2,7 +2,7 @@
 
 [AngularJS](https://angularjs.notdead.dev/) components for [Bootstrap](https://getbootstrap.com/docs/3.4/) 3: accordion, alert, buttons, carousel, collapse, date picker, dropdown, modal, pagination, popover, progress bar, rating, tabs, time picker, tooltip and typeahead. They need neither jQuery nor the JavaScript of Bootstrap.
 
-This is an independent, community-maintained continuation of [angular-ui/bootstrap](https://github.com/angular-ui/bootstrap), which its authors archived after version 2.5.6. It replaces `angular-ui-bootstrap` without changes in your application.
+This is an independent, community-maintained continuation of [angular-ui/bootstrap](https://github.com/angular-ui/bootstrap), which its authors archived after version 2.5.6. It replaces `angular-ui-bootstrap` without changes in most applications: see the [changelog](CHANGELOG.md).
 
 ## Install
 

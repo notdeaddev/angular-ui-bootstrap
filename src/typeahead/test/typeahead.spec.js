@@ -920,6 +920,17 @@ describe('typeahead tests', function() {
   });
 
   describe('non-regressions tests', function() {
+    it('should select on each blur, also after a first selection', function() {
+      var element = prepareInputEl('<div><input ng-model="result" uib-typeahead="item for item in source | filter:$viewValue" typeahead-select-on-blur="true"></div>');
+      changeInputValueTo(element, 'ba');
+      triggerKeyDown(element, 13);
+      expect($scope.result).toBe('bar');
+
+      changeInputValueTo(element, 'fo');
+      findInput(element).blur();
+      expect($scope.result).toBe('foo');
+    });
+
     describe('input without text', function() {
       it('issue 6093 - should reset no-results when the user deletes the text', function() {
         var element = prepareInputEl('<div><input ng-model="result" uib-typeahead="item for item in source | filter:$viewValue" typeahead-no-results="noResults"></div>');

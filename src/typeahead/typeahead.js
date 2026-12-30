@@ -526,6 +526,7 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
       //$parsers kick-in on all the changes coming from the view as well as manually triggered by $setViewValue
       modelCtrl.$parsers.unshift(function(inputValue) {
         hasFocus = true;
+        selected = false;
         inputId++;
 
         if (minLength === 0 || inputValue && inputValue.length >= minLength) {

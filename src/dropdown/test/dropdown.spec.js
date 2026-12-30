@@ -1208,6 +1208,36 @@ describe('uib-dropdown', function() {
     clickDropdownToggle();
   });
 
+  describe('using dropdown-append-to with a container that is positioned', function() {
+    function open(menuClass) {
+      element = angular.element('<div style="position: relative; width: 300px; height: 200px; margin: 50px; border: 5px solid; overflow: auto"><div style="height: 900px; padding-top: 80px">' +
+        '<div style="display: inline-block; margin-left: 100px" uib-dropdown dropdown-append-to="container"><button uib-dropdown-toggle>Toggle menu</button>' +
+        '<ul uib-dropdown-menu style="position: absolute; margin: 0" class="' + menuClass + '"><li>Hello</li></ul></div></div></div>');
+      $document.find('body').append(element);
+      $rootScope.container = element;
+      $compile(element)($rootScope);
+      element[0].scrollTop = 60;
+      element.find('button').click();
+
+      return {
+        menu: element.children('ul')[0].getBoundingClientRect(),
+        host: element.find('[uib-dropdown]')[0].getBoundingClientRect()
+      };
+    }
+
+    it('should align the menu with the left of the dropdown', function() {
+      var rects = open('');
+      expect(rects.menu.top).toBeCloseTo(rects.host.bottom, -0.5);
+      expect(rects.menu.left).toBeCloseTo(rects.host.left, -0.5);
+    });
+
+    it('should align the menu with the right of the dropdown with dropdown-menu-right', function() {
+      var rects = open('dropdown-menu-right');
+      expect(rects.menu.top).toBeCloseTo(rects.host.bottom, -0.5);
+      expect(rects.menu.right).toBeCloseTo(rects.host.right, -0.5);
+    });
+  });
+
   // issue #5942
   describe('using dropdown-append-to-body with dropdown-menu-right class', function() {
     function dropdown() {

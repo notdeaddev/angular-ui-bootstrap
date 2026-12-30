@@ -329,13 +329,21 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
       // if it's not the body element
       if (!appendToBody) {
         var appendOffset = $position.offset(appendTo);
+        var appendWidth = window.innerWidth;
+
+        // The menu is relative to the inside of the border of a positioned container, and scrolls with it
+        if (window.getComputedStyle(appendTo[0]).position !== 'static') {
+          appendOffset.top += appendTo[0].clientTop - appendTo[0].scrollTop;
+          appendOffset.left += appendTo[0].clientLeft - appendTo[0].scrollLeft;
+          appendWidth = appendTo[0].clientWidth;
+        }
 
         css.top = pos.top - appendOffset.top + 'px';
 
         if (!rightalign) {
           css.left = pos.left - appendOffset.left + 'px';
         } else {
-          css.right = window.innerWidth -
+          css.right = appendWidth -
             (pos.left - appendOffset.left + $element.prop('offsetWidth')) + 'px';
         }
       }

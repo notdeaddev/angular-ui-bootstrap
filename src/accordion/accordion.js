@@ -91,7 +91,9 @@ angular.module('ui.bootstrap.accordion', ['ui.bootstrap.collapse', 'ui.bootstrap
           if (!$event) {
             scope.isOpen = !scope.isOpen;
           } else if ($event.which === 32 && !isField($event.target)) {
-            $event.preventDefault(); // do not scroll the page
+            if ($event.target.nodeName === 'A') { // do not scroll the page, but let a button in the heading work
+              $event.preventDefault();
+            }
             scope.isOpen = !scope.isOpen;
           }
         }

@@ -281,6 +281,16 @@ describe('uib-accordion', function() {
         expect(groups.eq(0)).not.toHaveClass('panel-open');
       });
 
+      it('should let the spacebar press a button of the heading', function() {
+        var button = $('<button></button>').appendTo(findGroupLink(0));
+        var e = $.Event('keypress');
+        e.which = 32;
+        button.trigger(e);
+
+        expect(e.isDefaultPrevented()).toBe(false);
+        expect(groups.eq(0)).toHaveClass('panel-open');
+      });
+
       it('should not toggle with any other keyCode', function() {
         var group = groups.eq(0);
         findGroupLink(0)[0].focus();

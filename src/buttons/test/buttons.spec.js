@@ -8,6 +8,19 @@ describe('buttons', function() {
     $compile = _$compile_;
   }));
 
+  it('should show the new state when the model is debounced', inject(function($timeout) {
+    var form = $compile('<div ng-model-options="{debounce: 100}"><button ng-model="checked" uib-btn-checkbox></button><button ng-model="letter" uib-btn-radio="\'a\'"></button></div>')($scope);
+    $scope.$digest();
+
+    form.children().click();
+    $timeout.flush(100);
+
+    expect($scope.checked).toBe(true);
+    expect($scope.letter).toBe('a');
+    expect(form.children().eq(0)).toHaveClass('active');
+    expect(form.children().eq(1)).toHaveClass('active');
+  }));
+
   describe('checkbox', function() {
     var compileButton = function(markup, scope) {
       var el = $compile(markup)(scope);

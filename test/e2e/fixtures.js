@@ -10,7 +10,9 @@ exports.test = base.test.extend({
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => {
-      if (['error', 'warning'].includes(message.type())) errors.push(message.text());
+      // One test uses the quirks mode, and Firefox warns about it
+      const isExpected = /Quirks Mode/.test(message.text());
+      if (['error', 'warning'].includes(message.type()) && !isExpected) errors.push(message.text());
     });
     await use(page);
     base.expect(errors).toEqual([]);

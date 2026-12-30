@@ -2,17 +2,19 @@ angular.module('ui.bootstrap.tabs', [])
 
 .controller('UibTabsetController', ['$scope', function ($scope) {
   var ctrl = this,
-    oldIndex;
+    oldIndex, missingIndex;
   ctrl.tabs = [];
 
   ctrl.select = function(index, evt) {
     if (!destroyed) {
+      missingIndex = undefined;
       var previousIndex = findTabIndex(oldIndex);
       var previousSelected = ctrl.tabs[previousIndex];
+      var selected = ctrl.tabs[index];
       if (previousSelected) {
         previousSelected.tab.onDeselect({
           $event: evt,
-          $selectedIndex: index
+          $selectedIndex: selected ? getSortedTabs().indexOf(selected) : index
         });
         if (evt && evt.isDefaultPrevented()) {
           return;
@@ -20,7 +22,6 @@ angular.module('ui.bootstrap.tabs', [])
         previousSelected.tab.active = false;
       }
 
-      var selected = ctrl.tabs[index];
       if (selected) {
         selected.tab.onSelect({
           $event: evt
@@ -36,25 +37,32 @@ angular.module('ui.bootstrap.tabs', [])
   };
 
   ctrl.addTab = function addTab(tab) {
-    ctrl.tabs.push({
+    // Do not move the other tabs, even if their indexes have changed: a pane that is moved and activated in the same
+    // digest loses its active class with ngAnimate
+    var position = ctrl.tabs.length;
+    while (position > 0 && ctrl.tabs[position - 1].index > tab.index) {
+      position--;
+    }
+    ctrl.tabs.splice(position, 0, {
       tab: tab,
       index: tab.index
     });
-    ctrl.tabs.sort(function(t1, t2) {
-      if (t1.index > t2.index) {
-        return 1;
-      }
 
-      if (t1.index < t2.index) {
-        return -1;
-      }
-
-      return 0;
-    });
-
-    if (tab.index === ctrl.active || !angular.isDefined(ctrl.active) && ctrl.tabs.length === 1) {
+    if (tab.index === ctrl.active || ctrl.active === null && angular.isDefined(missingIndex) && tab.index === missingIndex || !angular.isDefined(ctrl.active) && ctrl.tabs.length === 1) {
       var newActiveIndex = findTabIndex(tab.index);
       ctrl.select(newActiveIndex);
+    }
+  };
+
+  // The index of a tab can change, for example with index="$index" after the removal of another tab
+  ctrl.updateTabIndex = function updateTabIndex(tab) {
+    for (var i = 0; i < ctrl.tabs.length; i++) {
+      if (ctrl.tabs[i].tab === tab) {
+        ctrl.tabs[i].index = tab.index;
+        if (tab.active) {
+          ctrl.active = oldIndex = tab.index;
+        }
+      }
     }
   };
 
@@ -68,9 +76,9 @@ angular.module('ui.bootstrap.tabs', [])
     }
 
     if (ctrl.tabs[index].index === ctrl.active) {
-      var newActiveTabIndex = index === ctrl.tabs.length - 1 ?
-        index - 1 : index + 1 % ctrl.tabs.length;
-      ctrl.select(newActiveTabIndex);
+      var sortedTabs = getSortedTabs();
+      var position = sortedTabs.indexOf(ctrl.tabs[index]);
+      ctrl.select(ctrl.tabs.indexOf(sortedTabs[position + 1] || sortedTabs[position - 1]));
     }
 
     ctrl.tabs.splice(index, 1);
@@ -78,7 +86,11 @@ angular.module('ui.bootstrap.tabs', [])
 
   $scope.$watch('tabset.active', function(val) {
     if (angular.isDefined(val) && val !== oldIndex) {
-      ctrl.select(findTabIndex(val));
+      var index = findTabIndex(val);
+      ctrl.select(index);
+      if (angular.isUndefined(index)) {
+        missingIndex = val; // the tab can be added in the same digest
+      }
     }
   });
 
@@ -86,6 +98,21 @@ angular.module('ui.bootstrap.tabs', [])
   $scope.$on('$destroy', function() {
     destroyed = true;
   });
+
+  // ctrl.tabs is not in this order after a change of the indexes
+  function getSortedTabs() {
+    return ctrl.tabs.slice().sort(function(t1, t2) {
+      if (t1.index > t2.index) {
+        return 1;
+      }
+
+      if (t1.index < t2.index) {
+        return -1;
+      }
+
+      return 0;
+    });
+  }
 
   function findTabIndex(index) {
     for (var i = 0; i < ctrl.tabs.length; i++) {
@@ -148,11 +175,13 @@ angular.module('ui.bootstrap.tabs', [])
       }
 
       if (angular.isUndefined(attrs.index)) {
-        if (tabsetCtrl.tabs && tabsetCtrl.tabs.length) {
-          scope.index = Math.max.apply(null, tabsetCtrl.tabs.map(function(t) { return t.index; })) + 1;
-        } else {
-          scope.index = 0;
-        }
+        var maxIndex = -1;
+        angular.forEach(tabsetCtrl.tabs, function(t) {
+          if (!isNaN(t.index)) { // it can be a string
+            maxIndex = Math.max(maxIndex, t.index);
+          }
+        });
+        scope.index = maxIndex + 1;
       }
 
       if (angular.isUndefined(attrs.classes)) {
@@ -174,6 +203,11 @@ angular.module('ui.bootstrap.tabs', [])
       };
 
       tabsetCtrl.addTab(scope);
+      scope.$watch('index', function(index, previousIndex) {
+        if (index !== previousIndex) {
+          tabsetCtrl.updateTabIndex(scope);
+        }
+      });
       scope.$on('$destroy', function() {
         tabsetCtrl.removeTab(scope);
       });

@@ -240,6 +240,52 @@ describe('collapse directive', function() {
     });
   });
 
+  it('should stay collapsed when it is collapsed before the expanding animation starts', function() {
+    scope.isCollapsed = true;
+    compileFn(scope);
+    scope.$digest();
+    scope.$apply('isCollapsed = false');
+    scope.$apply('isCollapsed = true');
+    $animate.flush();
+    expect(element).not.toHaveClass('in');
+    expect(element.height()).toBe(0);
+  });
+
+  it('should stay collapsed when it is collapsed before the expanding promise is resolved', function() {
+    var defer = $q.defer();
+    scope.isCollapsed = true;
+    scope.expanding = function() {
+      return defer.promise;
+    };
+    compileFn(scope);
+    scope.$digest();
+    scope.$apply('isCollapsed = false');
+    scope.$apply('isCollapsed = true');
+    $animate.flush();
+    defer.resolve();
+    scope.$digest();
+    expect(element).not.toHaveClass('collapsing');
+    expect(element).not.toHaveClass('in');
+    expect(element.height()).toBe(0);
+  });
+
+  it('should stay expanded when it is expanded before the collapsing promise is resolved', function() {
+    var defer = $q.defer();
+    scope.isCollapsed = false;
+    scope.collapsing = function() {
+      return defer.promise;
+    };
+    compileFn(scope);
+    scope.$digest();
+    scope.$apply('isCollapsed = true');
+    scope.$apply('isCollapsed = false');
+    defer.resolve();
+    scope.$digest();
+    expect(element).not.toHaveClass('collapsing');
+    expect(element).toHaveClass('in');
+    expect(element.height()).toBeGreaterThan(0);
+  });
+
   describe('collapsing callback returning a promise', function() {
     var defer, expandedHeight;
 

@@ -88,11 +88,21 @@ angular.module('ui.bootstrap.accordion', ['ui.bootstrap.collapse', 'ui.bootstrap
 
       scope.toggleOpen = function($event) {
         if (!scope.isDisabled) {
-          if (!$event || $event.which === 32) {
+          if (!$event) {
+            scope.isOpen = !scope.isOpen;
+          } else if ($event.which === 32 && !isField($event.target)) {
+            if ($event.target.nodeName === 'A') { // do not scroll the page, but let a button in the heading work
+              $event.preventDefault();
+            }
             scope.isOpen = !scope.isOpen;
           }
         }
       };
+
+      // A space is text in the fields of a heading
+      function isField(target) {
+        return /^(INPUT|TEXTAREA|SELECT)$/.test(target.nodeName) || target.isContentEditable;
+      }
 
       var id = 'accordiongroup-' + scope.$id + '-' + Math.floor(Math.random() * 10000);
       scope.headingId = id + '-tab';

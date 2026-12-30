@@ -519,6 +519,54 @@ describe('$uibModal', function() {
       expect($document).toHaveModalsOpen(0);
     });
 
+    it('should not close when the mouse button is pressed in the content and released outside', function() {
+      open({template: '<div id="content">Content</div>'});
+      var modalEl = $document.find('body > div.modal');
+
+      // Browsers trigger the click on the common ancestor
+      $document.find('#content').mousedown();
+      modalEl.mouseup().click();
+      expect($uibModalStack.getTop()).toBeDefined();
+
+      modalEl.mousedown().mouseup().click();
+      expect($uibModalStack.getTop()).toBeUndefined();
+    });
+
+    it('should not report an unhandled rejection when it is dismissed', function() {
+      $uibModal.open({template: '<div>Content</div>'});
+      $rootScope.$digest();
+      $animate.flush();
+      $uibModalStack.dismissAll('reason');
+      expect(function() {
+        $rootScope.$digest();
+      }).not.toThrow();
+    });
+
+    it('should report an unhandled error', function() {
+      $uibModal.open({template: '<div>Content</div>'});
+      $rootScope.$digest();
+      $animate.flush();
+      $uibModalStack.dismissAll(new Error('dismissed'));
+      expect(function() {
+        $rootScope.$digest();
+      }).toThrowError(/dismissed/);
+    });
+
+    it('should report a failed resolve', function() {
+      $uibModal.open({template: '<div>Content</div>', resolve: {value: function() { return $q.reject('failed'); }}});
+      expect(function() {
+        $rootScope.$digest();
+      }).toThrow('Possibly unhandled rejection: failed');
+    });
+
+    it('should not report an unhandled rejection when a failed resolve is handled', function() {
+      var modal = $uibModal.open({template: '<div>Content</div>', resolve: {value: function() { return $q.reject('failed'); }}});
+      modal.result['catch'](angular.noop);
+      expect(function() {
+        $rootScope.$digest();
+      }).not.toThrow();
+    });
+
     it('should return to the element which had focus before the dialog was invoked', function() {
       var link = '<a href>Link</a>';
       var element = angular.element(link);
@@ -914,6 +962,48 @@ describe('$uibModal', function() {
       initialPage.remove();
     });
 
+    it('should skip links with a negative tabindex and disabled fieldsets when tab is pressed', function() {
+      open({
+        template: '<input id="tab-focus-input1"><input id="tab-focus-input2">' +
+          '<fieldset disabled><button>Skip me!</button></fieldset><a href="#" tabindex="-1">Skip me!</a>'
+      });
+
+      $('#tab-focus-input2').focus();
+      triggerKeyDown(angular.element(document.activeElement), 9);
+      expect(document.activeElement.getAttribute('id')).toBe('tab-focus-input1');
+
+      triggerKeyDown(angular.element(document.activeElement), 9, true);
+      expect(document.activeElement.getAttribute('id')).toBe('tab-focus-input2');
+    });
+
+    it('should keep the focus inside when it is on a link with a negative tabindex', function() {
+      open({
+        template: '<a href="#" tabindex="-1" id="tab-focus-first">First</a><input id="tab-focus-input1"><input id="tab-focus-input2">' +
+          '<ul><li><a href tabindex="-1" id="tab-focus-item">Item</a></li><li><a href tabindex="-1" id="tab-focus-last">Last</a></li></ul>'
+      });
+
+      function expectFocusAfterTab(id, shiftKey, expected) {
+        document.getElementById(id).focus();
+        triggerKeyDown(angular.element(document.activeElement), 9, shiftKey);
+        expect(document.activeElement.id).toBe(expected);
+      }
+
+      expectFocusAfterTab('tab-focus-last', false, 'tab-focus-input1');
+      expectFocusAfterTab('tab-focus-item', false, 'tab-focus-input1');
+      expectFocusAfterTab('tab-focus-first', true, 'tab-focus-input2');
+    });
+
+    it('should not move the focus of an element outside of the modal when tab is pressed', function() {
+      var popup = angular.element('<div><input id="in-popup"></div>');
+      open({template: '<input id="tab-focus-input1"><input id="tab-focus-input2">'});
+      angular.element(document.body).append(popup);
+
+      document.getElementById('in-popup').focus();
+      triggerKeyDown(angular.element(document.activeElement), 9);
+      expect(document.activeElement.id).toBe('in-popup');
+      popup.remove();
+    });
+
     it('should change focus to previous tabbable element when shift+tab is pressed', function() {
       var initialPage = angular.element('<a href="#" id="cannot-get-focus-from-modal">Outland link</a>');
       angular.element(document.body).append(initialPage);
@@ -1120,6 +1210,91 @@ describe('$uibModal', function() {
           scope: $scope
         });
         expect($document).toHaveModalOpenWithContent('Content from ctrl true bar', 'div');
+      });
+
+      it('should allow usage of bindToController with an ES6 class', function() {
+        var $scope = $rootScope.$new(true);
+        $scope.foo = 'bar';
+        $scope.own = 'scope';
+        open({
+          template: '<div>{{test.own}} {{test.closeDismissPresent()}} {{test.foo}}</div>',
+          controller: new Function('return class { ' +
+            'constructor() { this.own = "own"; } ' +
+            'closeDismissPresent() { return !!this.$close && !!this.$dismiss; } ' +
+          '}')(),
+          controllerAs: 'test',
+          bindToController: true,
+          scope: $scope
+        });
+        expect($document).toHaveModalOpenWithContent('own true bar', 'div');
+      });
+
+      describe('with bindToController and a controller that is another instance', function() {
+        function openWith(controller, $scope) {
+          open({
+            template: '<div>{{test.save()}}</div>',
+            controller: controller,
+            controllerAs: 'test',
+            bindToController: true,
+            resolve: {
+              item: function() {
+                return 'resolved';
+              }
+            },
+            scope: $scope
+          });
+          return $uibModalStack.getTop().value.modalScope.test;
+        }
+
+        it('should not hide the methods of an ES6 class', function() {
+          var $scope = $rootScope.$new(true);
+          $scope.save = function() {
+            return 'scope';
+          };
+          openWith(new Function('return class { save() { return "class"; } }')(), $scope);
+          expect($document).toHaveModalOpenWithContent('class', 'div');
+        });
+
+        it('should not add the internals of the scope', function() {
+          var $scope = $rootScope.$new();
+          $scope.foo = 'bar';
+          var ctrl = openWith(function() {
+            return {name: 'initial'};
+          }, $scope);
+          expect(Object.keys(ctrl).sort()).toEqual(['$close', '$dismiss', '$resolve', 'foo', 'name']);
+          expect(ctrl.$resolve).toEqual({item: 'resolved'});
+
+          var listener = jasmine.createSpy('listener');
+          $rootScope.$watch(function() {
+            return ctrl;
+          }, listener, true);
+          $rootScope.$digest();
+          ctrl.name = 'changed';
+          $rootScope.$digest();
+          expect(listener).toHaveBeenCalledTimes(2);
+        });
+
+        it('should support a frozen controller', function() {
+          openWith(function() {
+            return Object.freeze({
+              save: function() {
+                return 'frozen';
+              }
+            });
+          }, $rootScope.$new());
+          expect($document).toHaveModalOpenWithContent('frozen', 'div');
+        });
+
+        it('should close the right modal with the scope of another one', function() {
+          open({template: '<div>below</div>'});
+          var below = $uibModalStack.getTop();
+          var ctrl = openWith(function() {
+            return {};
+          }, below.value.modalScope);
+          expect(ctrl.$resolve).toEqual({item: 'resolved'});
+          ctrl.$close();
+          expect($uibModalStack.getTop()).toBe(below);
+        });
       });
 
       it('should have $onInit called', function() {
@@ -1827,6 +2002,45 @@ describe('$uibModal', function() {
       $animate.flush();
     });
 
+    it('should resolve the rendered promise of all the modals opened at once', function() {
+      var rendered = [];
+      open({template: '<div>1</div>'}, true, true).rendered.then(function() {
+        rendered.push(1);
+      });
+      open({template: '<div>2</div>'}).rendered.then(function() {
+        rendered.push(2);
+      });
+      $rootScope.$digest();
+      expect(rendered).toEqual([1, 2]);
+    });
+
+    it('should not take the focus of the modal above', function() {
+      open({template: '<div><input id="below" autofocus></div>'}, true, true);
+      open({template: '<div><input id="above" focus-me></div>'}, true);
+      document.getElementById('above').focus();
+      $animate.flush();
+      expect(document.activeElement.id).toBe('above');
+    });
+
+    it('should not move the focus out of the modal above when another one is closed', function() {
+      var opener = angular.element('<button id="page-opener">Open</button>');
+      angular.element(document.body).append(opener);
+      opener[0].focus();
+      var below = open({template: '<div><button id="below-opener">Open</button></div>'});
+      document.getElementById('below-opener').focus();
+      var above = open({template: '<div><input id="above"></div>'});
+      document.getElementById('above').focus();
+
+      close(below);
+      expect($document).toHaveModalsOpen(1);
+      expect(document.activeElement.id).toBe('above');
+
+      // Its own opener was in the closed modal
+      close(above);
+      expect(document.activeElement.id).toBe('page-opener');
+      opener.remove();
+    });
+
     it('should have top class only on top window', function () {
       var modal1 = open({template: '<div>Content1</div>', windowClass: 'modal1', windowTopClass: 'modal-top'});
       expect($document.find('div.modal1')).toHaveClass('modal-top');
@@ -2083,6 +2297,35 @@ describe('$uibModal', function() {
       preventDefault = false;
       expect(dismiss(modal, 'result')).toBeTruthy();
       expect($document).toHaveModalsOpen(0);
+    });
+
+    it('should keep the background hidden from assistive technologies while a modal is open', function() {
+      var background = angular.element('<div>background</div>').appendTo(document.body);
+      var preventDefault = true;
+      var modal = open({
+        template: '<div>content</div>',
+        controller: function($scope) {
+          $scope.$on('modal.closing', function(event) {
+            if (preventDefault) {
+              event.preventDefault();
+            }
+          });
+        }
+      });
+      var modal2 = open({template: '<div>content</div>'});
+
+      close(modal2);
+      modal2.close();
+      expect(background.attr('aria-hidden')).toBe('true');
+
+      dismiss(modal, 'reason', true);
+      close(modal, 'result', true);
+      expect(background.attr('aria-hidden')).toBe('true');
+
+      preventDefault = false;
+      close(modal);
+      expect(background.attr('aria-hidden')).toBeUndefined();
+      background.remove();
     });
 
     it('should trigger modal.closing and pass result/reason and closing parameters to the event', function() {

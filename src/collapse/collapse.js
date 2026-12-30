@@ -50,6 +50,10 @@ angular.module('ui.bootstrap.collapse', [])
 
           $q.resolve(expandingExpr(scope))
             .then(function() {
+              if (scope.$eval(attrs.uibCollapse)) {
+                return; // collapsed in the meantime
+              }
+
               element.removeClass('collapse')
                 .addClass('collapsing')
                 .attr('aria-expanded', true)
@@ -83,12 +87,16 @@ angular.module('ui.bootstrap.collapse', [])
         }
 
         function collapse() {
-          if (!element.hasClass('collapse') && !element.hasClass('in')) {
+          if (!element.hasClass('collapse') && !element.hasClass('in') && !element.hasClass('collapsing')) {
             return collapseDone();
           }
 
           $q.resolve(collapsingExpr(scope))
             .then(function() {
+              if (!scope.$eval(attrs.uibCollapse)) {
+                return; // expanded in the meantime
+              }
+
               element
               // IMPORTANT: The width must be set before adding "collapsing" class.
               // Otherwise, the browser attempts to animate from width 0 (in

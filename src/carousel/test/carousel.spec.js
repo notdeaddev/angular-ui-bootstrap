@@ -484,6 +484,104 @@ describe('carousel', function() {
     });
   });
 
+  it('should work without the active attribute', function() {
+    var elm = $compile(
+      '<div uib-carousel>' +
+        '<div uib-slide ng-repeat="i in [0, 1, 2]" index="$index">{{i}}</div>' +
+      '</div>'
+    )($rootScope);
+    $rootScope.$apply();
+    expect(elm.find('div.item.active').text().trim()).toBe('0');
+    elm.find('a.right').click();
+    expect(elm.find('div.item.active').text().trim()).toBe('1');
+  });
+
+  describe('indexes that are not positions', function() {
+    var elm, scope;
+    beforeEach(function() {
+      scope = $rootScope.$new();
+      scope.slides = [{id: 5}, {id: 6}, {id: 8}, {id: 9}];
+      scope.active = 5;
+    });
+
+    function create(index) {
+      elm = $compile(
+        '<div uib-carousel active="active" no-wrap="true">' +
+          '<div uib-slide ng-repeat="slide in slides track by slide.id" index="' + index + '">{{slide.id}}</div>' +
+        '</div>'
+      )(scope);
+      scope.$apply();
+    }
+
+    function expectActive(id, active) {
+      expect(elm.find('div.item.active').text().trim()).toBe(String(id));
+      expect(elm.find('.carousel-indicators > li.active').index()).toBe(elm.find('div.item.active').index());
+      expect(scope.active).toBe(active);
+    }
+
+    it('should select slides', function() {
+      create('slide.id');
+      expectActive(5, 5);
+      expect(elm.find('a.left')).toHaveClass('disabled');
+      elm.find('a.right').click();
+      expectActive(6, 6);
+      scope.$apply('active = 9');
+      expectActive(9, 9);
+      expect(elm.find('a.right')).toHaveClass('disabled');
+      elm.find('a.left').click();
+      expectActive(8, 8);
+    });
+
+    it('should keep the active slide when another one is removed', function() {
+      scope.active = 8;
+      create('slide.id');
+      scope.$apply('slides.splice(0, 1)');
+      expectActive(8, 8);
+      scope.$apply('slides.splice(2, 1)');
+      expectActive(8, 8);
+      elm.find('a.left').click();
+      expectActive(6, 6);
+    });
+
+    it('should select another slide when the active one is removed', function() {
+      scope.active = 6;
+      create('slide.id');
+      scope.$apply('slides.splice(1, 1)');
+      expectActive(8, 8);
+      scope.$apply('slides.splice(1, 2)');
+      expectActive(5, 5);
+    });
+
+    it('should follow the index of the active slide', function() {
+      scope.active = 0;
+      create('$index');
+      scope.$apply('slides.splice(0, 1)');
+      expectActive(6, 0);
+      elm.find('a.right').click();
+      expectActive(8, 1);
+      scope.$apply('slides.splice(1, 1)');
+      expectActive(9, 1);
+    });
+
+    it('should follow the order of the slides when their indexes change', function() {
+      scope.active = 1;
+      create('$index');
+      scope.$apply('slides.unshift({id: 4})');
+      expectActive(6, 2);
+      elm.find('a.left').click();
+      expectActive(5, 1);
+      elm.find('a.left').click();
+      expectActive(4, 0);
+      expect(elm.find('a.left')).toHaveClass('disabled');
+
+      scope.$apply('slides.reverse()');
+      expectActive(4, 4);
+      expect(elm.find('a.right')).toHaveClass('disabled');
+      elm.find('a.left').click();
+      expectActive(5, 3);
+    });
+  });
+
   describe('controller', function() {
     var scope, ctrl;
     //create an array of slides and add to the scope

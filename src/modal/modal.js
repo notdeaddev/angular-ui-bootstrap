@@ -89,9 +89,17 @@ angular.module('ui.bootstrap.modal', ['ui.bootstrap.multiMap', 'ui.bootstrap.sta
         element.addClass(attrs.windowTopClass || '');
         scope.size = attrs.size;
 
+        // Browsers also trigger a click on the window when the button is pressed in its content, and released outside
+        var pressedInContent = false;
+        element.on('mousedown', function(evt) {
+          pressedInContent = evt.target !== element[0];
+        });
+
         scope.close = function(evt) {
           var modal = $modalStack.getTop();
-          if (modal && modal.value.backdrop &&
+          var ignoreClick = pressedInContent;
+          pressedInContent = false;
+          if (modal && !ignoreClick && modal.value.backdrop &&
             modal.value.backdrop !== 'static' &&
             evt.target === evt.currentTarget) {
             evt.preventDefault();
@@ -134,9 +142,13 @@ angular.module('ui.bootstrap.modal', ['ui.bootstrap.multiMap', 'ui.bootstrap.sta
 
           $q.when(animationPromise).then(function() {
             // Notify {@link $modalStack} that modal is rendered.
-            var modal = $modalStack.getTop();
-            if (modal) {
-              $modalStack.modalRendered(modal.key);
+            var modalInstance = scope.$parent.$$uibModalInstance;
+            $modalStack.modalRendered(modalInstance);
+
+            // Do not take the focus when the modal is already closed, or behind another one
+            var topModal = $modalStack.getTop();
+            if (modalInstance && (!topModal || topModal.key !== modalInstance)) {
+              return;
             }
 
             /**
@@ -202,9 +214,11 @@ angular.module('ui.bootstrap.modal', ['ui.bootstrap.multiMap', 'ui.bootstrap.sta
       var ARIA_HIDDEN_ATTRIBUTE_NAME = 'data-bootstrap-modal-aria-hidden-count';
 
       //Modal focus behavior
-      var tabbableSelector = 'a[href], area[href], input:not([disabled]):not([tabindex=\'-1\']), ' +
-        'button:not([disabled]):not([tabindex=\'-1\']),select:not([disabled]):not([tabindex=\'-1\']), textarea:not([disabled]):not([tabindex=\'-1\']), ' +
-        'iframe, object, embed, *[tabindex]:not([tabindex=\'-1\']), *[contenteditable=true]';
+      var tabbableSelector = 'a[href]:not([tabindex=\'-1\']), area[href]:not([tabindex=\'-1\']), input:not(:disabled):not([tabindex=\'-1\']), ' +
+        'button:not(:disabled):not([tabindex=\'-1\']),select:not(:disabled):not([tabindex=\'-1\']), textarea:not(:disabled):not([tabindex=\'-1\']), ' +
+        'iframe, object, embed, *[tabindex]:not([tabindex=\'-1\']), *[contenteditable=true], ' +
+        // Not tabbable with a negative tabindex, but the focus can be on it, for example in a dropdown menu
+        'a[href]:focus, area[href]:focus';
       var scrollbarPadding;
       var SNAKE_CASE_REGEXP = /[A-Z]/g;
 
@@ -248,6 +262,7 @@ angular.module('ui.bootstrap.modal', ['ui.bootstrap.multiMap', 'ui.bootstrap.sta
       function removeModalWindow(modalInstance, elementToReceiveFocus) {
         var modalWindow = openedWindows.get(modalInstance).value;
         var appendToElement = modalWindow.appendTo;
+        var isTop = openedWindows.top().key === modalInstance;
 
         //clean up the stack
         openedWindows.remove(modalInstance);
@@ -272,6 +287,21 @@ angular.module('ui.bootstrap.modal', ['ui.bootstrap.multiMap', 'ui.bootstrap.sta
           toggleTopWindowClass(true);
         }, modalWindow.closedDeferred);
         checkRemoveBackdrop();
+
+        if (!isTop) {
+          //the modals that were opened from this one give the focus back to its own opener
+          openedWindows.keys().forEach(function(key) {
+            var otherWindow = openedWindows.get(key).value;
+            if (modalWindow.modalDomEl[0].contains(otherWindow.modalOpener)) {
+              otherWindow.modalOpener = elementToReceiveFocus;
+            }
+          });
+
+          //do not take the focus of the modal above
+          if (!modalWindow.modalDomEl[0].contains($document[0].activeElement)) {
+            return;
+          }
+        }
 
         //move focus to specified element if available, or else to body
         if (elementToReceiveFocus && elementToReceiveFocus.focus) {
@@ -491,6 +521,7 @@ angular.module('ui.bootstrap.modal', ['ui.bootstrap.multiMap', 'ui.bootstrap.sta
           // we need to explicitly add the modal index to the modal scope
           // because it is needed by ngStyle to compute the zIndex property.
           modal.scope.$$topModalIndex = topModalIndex;
+          modal.scope.$$uibModalInstance = modalInstance;
         }
         $animate.enter($compile(angularDomEl)(modal.scope), appendToElement);
 
@@ -550,8 +581,8 @@ angular.module('ui.bootstrap.modal', ['ui.bootstrap.multiMap', 'ui.bootstrap.sta
 
       $modalStack.close = function(modalInstance, result) {
         var modalWindow = openedWindows.get(modalInstance);
-        unhideBackgroundElements();
         if (modalWindow && broadcastClosing(modalWindow, result, true)) {
+          unhideBackgroundElements();
           modalWindow.value.modalScope.$$uibDestructionScheduled = true;
           modalWindow.value.deferred.resolve(result);
           removeModalWindow(modalInstance, modalWindow.value.modalOpener);
@@ -563,9 +594,13 @@ angular.module('ui.bootstrap.modal', ['ui.bootstrap.multiMap', 'ui.bootstrap.sta
 
       $modalStack.dismiss = function(modalInstance, reason) {
         var modalWindow = openedWindows.get(modalInstance);
-        unhideBackgroundElements();
         if (modalWindow && broadcastClosing(modalWindow, reason, false)) {
+          unhideBackgroundElements();
           modalWindow.value.modalScope.$$uibDestructionScheduled = true;
+          // Most applications ignore this rejection: do not report it as an unhandled one
+          if (!(reason instanceof Error)) {
+            modalWindow.value.deferred.promise.then(null, angular.noop);
+          }
           modalWindow.value.deferred.reject(reason);
           removeModalWindow(modalInstance, modalWindow.value.modalOpener);
           return true;
@@ -776,7 +811,27 @@ angular.module('ui.bootstrap.modal', ['ui.bootstrap.multiMap', 'ui.bootstrap.sta
                     }, providedScope);
                   }
 
+                  var boundInstance = ctrlInstance;
                   ctrlInstance = ctrlInstantiate();
+
+                  // An ES6 class, or a function that returns an object, gives another instance: only add what it does not have
+                  if (boundInstance && ctrlInstance !== boundInstance && Object.isExtensible(ctrlInstance)) {
+                    var bindings = {
+                      $close: modalScope.$close,
+                      $dismiss: modalScope.$dismiss,
+                      $resolve: modalScope.$resolve
+                    };
+                    Object.keys(providedScope).forEach(function(key) {
+                      if (key.charAt(0) !== '$') { // not the internals of the scope
+                        bindings[key] = providedScope[key];
+                      }
+                    });
+                    Object.keys(bindings).forEach(function(key) {
+                      if (!(key in ctrlInstance)) {
+                        ctrlInstance[key] = bindings[key];
+                      }
+                    });
+                  }
 
                   if (angular.isFunction(ctrlInstance.$onInit)) {
                     ctrlInstance.$onInit();
@@ -809,6 +864,7 @@ angular.module('ui.bootstrap.modal', ['ui.bootstrap.multiMap', 'ui.bootstrap.sta
                   });
                 }
             }, function resolveError(reason) {
+              modalOpenedDeferred.promise.then(null, angular.noop); // only report it for `result`
               modalOpenedDeferred.reject(reason);
               modalResultDeferred.reject(reason);
             })['finally'](function() {

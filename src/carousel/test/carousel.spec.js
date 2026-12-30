@@ -484,6 +484,18 @@ describe('carousel', function() {
     });
   });
 
+  it('should work without the active attribute', function() {
+    var elm = $compile(
+      '<div uib-carousel>' +
+        '<div uib-slide ng-repeat="i in [0, 1, 2]" index="$index">{{i}}</div>' +
+      '</div>'
+    )($rootScope);
+    $rootScope.$apply();
+    expect(elm.find('div.item.active').text().trim()).toBe('0');
+    elm.find('a.right').click();
+    expect(elm.find('div.item.active').text().trim()).toBe('1');
+  });
+
   describe('indexes that are not positions', function() {
     var elm, scope;
     beforeEach(function() {

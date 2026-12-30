@@ -26,7 +26,7 @@ angular.module('ui.bootstrap.carousel', [])
 
       currentIndex = slide.index;
       $scope.active = slide.index;
-      setActive(findSlideIndex(slide));
+      setActive(self.getCurrentIndex());
       self.select(slides[findSlideIndex(slide)]);
       if (slides.length === 1) {
         $scope.play();
@@ -282,7 +282,7 @@ angular.module('ui.bootstrap.carousel', [])
       return attrs.templateUrl || 'uib/template/carousel/carousel.html';
     },
     scope: {
-      active: '=',
+      active: '=?',
       interval: '=',
       noTransition: '=',
       noPause: '=',

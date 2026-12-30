@@ -27,7 +27,7 @@ function($scope, $element, $attrs, $compile, $log, $parse, $window, $document, $
   var isHtml5DateInput = false;
   var dateFormat, closeOnDateSelection, appendToBody, onOpenFocus,
     datepickerPopupTemplateUrl, datepickerTemplateUrl, popupEl, datepickerEl, scrollParentEl,
-    ngModel, ngModelOptions, $popup, altInputFormats, watchListeners = [];
+    ngModel, ngModelOptions, $popup, altInputFormats, openTimeout, watchListeners = [];
 
   this.init = function(_ngModel_) {
     ngModel = _ngModel_;
@@ -164,6 +164,7 @@ function($scope, $element, $attrs, $compile, $log, $parse, $window, $document, $
         }
       }
 
+      $timeout.cancel(openTimeout);
       $popup.remove();
       $element.off('keydown', inputKeydownBind);
       $document.off('click', documentClickBind);
@@ -266,7 +267,7 @@ function($scope, $element, $attrs, $compile, $log, $parse, $window, $document, $
   $scope.$watch('isOpen', function(value) {
     if (value) {
       if (!$scope.disabled) {
-        $timeout(function() {
+        openTimeout = $timeout(function() {
           positionPopup();
 
           if (onOpenFocus) {

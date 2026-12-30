@@ -1377,6 +1377,17 @@ describe('datepicker popup', function() {
     });
   });
 
+  it('should not listen to the document after the scope is destroyed', inject(function($document, $timeout) {
+    var isolatedScope = $rootScope.$new();
+    $compile('<div><input uib-datepicker-popup ng-model="date" is-open="true"></div>')(isolatedScope);
+    isolatedScope.$digest();
+    isolatedScope.$destroy();
+    spyOn($document, 'on');
+    $timeout(angular.noop); // so that there is something to flush
+    $timeout.flush();
+    expect($document.on).not.toHaveBeenCalled();
+  }));
+
   describe('with an append-to-body attribute', function() {
     beforeEach(function() {
       $rootScope.date = new Date();

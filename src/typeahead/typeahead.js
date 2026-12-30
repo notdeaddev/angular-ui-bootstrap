@@ -212,7 +212,7 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
 
     var inputIsExactMatch = function(inputValue, index) {
       if (scope.matches.length > index && inputValue) {
-        return inputValue.toUpperCase() === scope.matches[index].label.toUpperCase();
+        return inputValue.toUpperCase() === ('' + scope.matches[index].label).toUpperCase();
       }
 
       return false;
@@ -262,7 +262,7 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
             }
 
             if (showHint && scope.matches.length) {
-              var firstLabel = scope.matches[0].label;
+              var firstLabel = '' + scope.matches[0].label;
               if (angular.isString(inputValue) &&
                 inputValue.length > 0 &&
                 firstLabel.slice(0, inputValue.length).toUpperCase() === inputValue.toUpperCase()) {

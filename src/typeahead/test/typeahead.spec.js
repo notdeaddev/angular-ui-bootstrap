@@ -920,6 +920,18 @@ describe('typeahead tests', function() {
   });
 
   describe('non-regressions tests', function() {
+    it('should support labels that are not strings', function() {
+      $scope.numbers = [10, 25];
+      var element = prepareInputEl('<div><input ng-model="result" uib-typeahead="n for n in numbers | filter:$viewValue" typeahead-select-on-exact="true" typeahead-show-hint="true"></div>');
+
+      changeInputValueTo(element, '1');
+      expect(element).toBeOpenWithActive(1, 0);
+      expect(element.find('input').first().val()).toBe('10');
+
+      changeInputValueTo(element, '25');
+      expect($scope.result).toBe(25);
+    });
+
     it('issue 6472 - should select on an exact match when it shows a hint', function() {
       var element = prepareInputEl('<div><input ng-model="result" uib-typeahead="item for item in source | filter:$viewValue" typeahead-select-on-exact="true" typeahead-show-hint="true" typeahead-loading="isLoading"></div>');
 

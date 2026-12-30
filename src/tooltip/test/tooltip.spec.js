@@ -31,7 +31,7 @@ describe('tooltip', function() {
   });
 
   function trigger(element, evt) {
-    element.trigger(evt);
+    element.triggerHandler(evt); // trigger() cannot focus detached elements
     element.scope().$$childTail.$digest();
   }
 
@@ -674,18 +674,10 @@ describe('tooltip', function() {
   });
 
   describe('cleanup', function() {
-    var elmBody, elm, elmScope, tooltipScope;
+    var elmBody, elm, elmScope, tooltip;
 
     function inCache() {
-      var match = false;
-
-      angular.forEach(angular.element.cache, function(item) {
-        if (item.data && item.data.$scope === tooltipScope) {
-          match = true;
-        }
-      });
-
-      return match;
+      return tooltip.data('$scope') !== undefined;
     }
 
     beforeEach(inject(function($compile, $rootScope) {
@@ -697,7 +689,7 @@ describe('tooltip', function() {
       elm = elmBody.find('input');
       elmScope = elm.scope();
       trigger(elm, 'fooTrigger');
-      tooltipScope = elmScope.$$childTail.$$childTail;
+      tooltip = elmBody.find('.tooltip');
     }));
 
     it('should not contain a cached reference when not visible', inject(function($timeout) {
@@ -764,7 +756,7 @@ describe('tooltipWithDifferentSymbols', function() {
     }));
 
     function trigger(element, evt) {
-      element.trigger(evt);
+      element.triggerHandler(evt); // trigger() cannot focus detached elements
       element.scope().$$childTail.$digest();
     }
 
@@ -810,7 +802,7 @@ describe('tooltip positioning', function() {
   }));
 
   function trigger(element, evt) {
-    element.trigger(evt);
+    element.triggerHandler(evt); // trigger() cannot focus detached elements
     element.scope().$$childTail.$digest();
   }
 
@@ -866,7 +858,7 @@ describe('tooltipHtml', function() {
   }));
 
   function trigger(element, evt) {
-    element.trigger(evt);
+    element.triggerHandler(evt); // trigger() cannot focus detached elements
     element.scope().$$childTail.$digest();
   }
 
@@ -905,7 +897,7 @@ describe('$uibTooltipProvider', function() {
       tooltipScope;
 
   function trigger(element, evt) {
-    element.trigger(evt);
+    element.triggerHandler(evt); // trigger() cannot focus detached elements
     element.scope().$$childTail.$digest();
   }
 

@@ -9,15 +9,12 @@ function ($animate) {
   //                    11111111           22222222
   var IS_REGEXP = /^\s*([\s\S]+?)\s+for\s+([\s\S]+?)\s*$/;
 
-  var dataPerTracked = {};
-
   return {
     restrict: 'A',
     compile: function(tElement, tAttrs) {
       var linkedScopes = [];
       var instances = [];
       var expToData = {};
-      var lastActivated = null;
       var onExpMatches = tAttrs.uibIsClass.match(ON_REGEXP);
       var onExp = onExpMatches[2];
       var expsStr = onExpMatches[1];

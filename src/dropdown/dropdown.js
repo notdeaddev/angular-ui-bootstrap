@@ -145,7 +145,6 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
     setIsOpen = angular.noop,
     toggleInvoker = $attrs.onToggle ? $parse($attrs.onToggle) : angular.noop,
     keynavEnabled = false,
-    selectedOption = null,
     body = $document.find('body');
 
   $element.addClass('dropdown');

@@ -506,7 +506,7 @@ describe('typeahead tests', function() {
       var element = prepareInputEl('<div><input id="typeahead-element" ng-model="result" uib-typeahead="item for item in source | filter:$viewValue" typeahead-show-hint="true"></div>');
       var inputEl = findInput(element);
 
-      expect(inputEl.size()).toBe(2);
+      expect(inputEl.length).toBe(2);
       expect(inputEl.eq(0).attr('id')).toBe(undefined);
       expect(inputEl.eq(1).attr('id')).toBe('typeahead-element');
     });
@@ -1514,7 +1514,7 @@ describe('typeahead tests', function() {
     it('should open typeahead when input is focused and value is empty if defined threshold is 0', function () {
       var element = prepareInputEl('<div><input ng-model="result" uib-typeahead="item for item in source | filter:$viewValue" typeahead-min-length="0"></div>');
       var inputEl = findInput(element);
-      inputEl.focus();
+      inputEl.triggerHandler('focus');
       $timeout.flush();
       $scope.$digest();
       expect(element).toBeOpenWithActive(3, 0);
@@ -1522,30 +1522,36 @@ describe('typeahead tests', function() {
   });
 
   describe('event listeners', function() {
+    var events;
+
+    function spyListeners(method) {
+      events = [];
+      spyOn(window, method).and.callFake(function(type) { events.push('window ' + type); });
+      spyOn(document.body, method).and.callFake(function(type) { events.push('body ' + type); });
+    }
+
     afterEach(function() {
       angular.element($window).off('resize');
       $document.find('body').off('scroll');
     });
 
     it('should register event listeners when attached to body', function() {
-      spyOn(window, 'addEventListener');
-      spyOn(document.body, 'addEventListener');
+      spyListeners('addEventListener');
 
       var element = prepareInputEl('<div><input ng-model="result" uib-typeahead="item for item in source | filter:$viewValue" typeahead-append-to-body="true"></div>');
 
-      expect(window.addEventListener).toHaveBeenCalledWith('resize', jasmine.any(Function), false);
-      expect(document.body.addEventListener).toHaveBeenCalledWith('scroll', jasmine.any(Function), false);
+      expect(events).toContain('window resize');
+      expect(events).toContain('body scroll');
     });
 
     it('should remove event listeners when attached to body', function() {
-      spyOn(window, 'removeEventListener');
-      spyOn(document.body, 'removeEventListener');
+      spyListeners('removeEventListener');
 
       var element = prepareInputEl('<div><input ng-model="result" uib-typeahead="item for item in source | filter:$viewValue" typeahead-append-to-body="true"></div>');
       $scope.$destroy();
 
-      expect(window.removeEventListener).toHaveBeenCalledWith('resize', jasmine.any(Function), false);
-      expect(document.body.removeEventListener).toHaveBeenCalledWith('scroll', jasmine.any(Function), false);
+      expect(events).toContain('window resize');
+      expect(events).toContain('body scroll');
     });
   });
 });

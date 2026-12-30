@@ -962,6 +962,48 @@ describe('$uibModal', function() {
       initialPage.remove();
     });
 
+    it('should skip links with a negative tabindex and disabled fieldsets when tab is pressed', function() {
+      open({
+        template: '<input id="tab-focus-input1"><input id="tab-focus-input2">' +
+          '<fieldset disabled><button>Skip me!</button></fieldset><a href="#" tabindex="-1">Skip me!</a>'
+      });
+
+      $('#tab-focus-input2').focus();
+      triggerKeyDown(angular.element(document.activeElement), 9);
+      expect(document.activeElement.getAttribute('id')).toBe('tab-focus-input1');
+
+      triggerKeyDown(angular.element(document.activeElement), 9, true);
+      expect(document.activeElement.getAttribute('id')).toBe('tab-focus-input2');
+    });
+
+    it('should keep the focus inside when it is on a link with a negative tabindex', function() {
+      open({
+        template: '<a href="#" tabindex="-1" id="tab-focus-first">First</a><input id="tab-focus-input1"><input id="tab-focus-input2">' +
+          '<ul><li><a href tabindex="-1" id="tab-focus-item">Item</a></li><li><a href tabindex="-1" id="tab-focus-last">Last</a></li></ul>'
+      });
+
+      function expectFocusAfterTab(id, shiftKey, expected) {
+        document.getElementById(id).focus();
+        triggerKeyDown(angular.element(document.activeElement), 9, shiftKey);
+        expect(document.activeElement.id).toBe(expected);
+      }
+
+      expectFocusAfterTab('tab-focus-last', false, 'tab-focus-input1');
+      expectFocusAfterTab('tab-focus-item', false, 'tab-focus-input1');
+      expectFocusAfterTab('tab-focus-first', true, 'tab-focus-input2');
+    });
+
+    it('should not move the focus of an element outside of the modal when tab is pressed', function() {
+      var popup = angular.element('<div><input id="in-popup"></div>');
+      open({template: '<input id="tab-focus-input1"><input id="tab-focus-input2">'});
+      angular.element(document.body).append(popup);
+
+      document.getElementById('in-popup').focus();
+      triggerKeyDown(angular.element(document.activeElement), 9);
+      expect(document.activeElement.id).toBe('in-popup');
+      popup.remove();
+    });
+
     it('should change focus to previous tabbable element when shift+tab is pressed', function() {
       var initialPage = angular.element('<a href="#" id="cannot-get-focus-from-modal">Outland link</a>');
       angular.element(document.body).append(initialPage);

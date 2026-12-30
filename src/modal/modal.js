@@ -214,9 +214,11 @@ angular.module('ui.bootstrap.modal', ['ui.bootstrap.multiMap', 'ui.bootstrap.sta
       var ARIA_HIDDEN_ATTRIBUTE_NAME = 'data-bootstrap-modal-aria-hidden-count';
 
       //Modal focus behavior
-      var tabbableSelector = 'a[href], area[href], input:not([disabled]):not([tabindex=\'-1\']), ' +
-        'button:not([disabled]):not([tabindex=\'-1\']),select:not([disabled]):not([tabindex=\'-1\']), textarea:not([disabled]):not([tabindex=\'-1\']), ' +
-        'iframe, object, embed, *[tabindex]:not([tabindex=\'-1\']), *[contenteditable=true]';
+      var tabbableSelector = 'a[href]:not([tabindex=\'-1\']), area[href]:not([tabindex=\'-1\']), input:not(:disabled):not([tabindex=\'-1\']), ' +
+        'button:not(:disabled):not([tabindex=\'-1\']),select:not(:disabled):not([tabindex=\'-1\']), textarea:not(:disabled):not([tabindex=\'-1\']), ' +
+        'iframe, object, embed, *[tabindex]:not([tabindex=\'-1\']), *[contenteditable=true], ' +
+        // Not tabbable with a negative tabindex, but the focus can be on it, for example in a dropdown menu
+        'a[href]:focus, area[href]:focus';
       var scrollbarPadding;
       var SNAKE_CASE_REGEXP = /[A-Z]/g;
 

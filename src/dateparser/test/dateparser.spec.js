@@ -660,6 +660,52 @@ describe('date parser', function() {
     }));
   });
 
+  it('should parse AM and PM in other languages', inject(function($locale) {
+    $locale.id = 'en-gb';
+    $locale.DATETIME_FORMATS = angular.extend({}, $locale.DATETIME_FORMATS, {AMPMS: ['am', 'pm']});
+    expectParse('8.3.2015 3:05 pm', 'd.M.yyyy h:mm a', new Date(2015, 2, 8, 15, 5));
+    expectParse('8.3.2015 12:05 pm', 'd.M.yyyy h:mm a', new Date(2015, 2, 8, 12, 5));
+    expectParse('8.3.2015 3:05 am', 'd.M.yyyy h:mm a', new Date(2015, 2, 8, 3, 5));
+    expectParse('8.3.2015 12:05 am', 'd.M.yyyy h:mm a', new Date(2015, 2, 8, 0, 5));
+  }));
+
+  it('should parse AM and PM before the hours', function() {
+    expectParse('8.3.2015 PM3:05', 'd.M.yyyy ah:mm', new Date(2015, 2, 8, 15, 5));
+    expectParse('8.3.2015 PM12:05', 'd.M.yyyy ah:mm', new Date(2015, 2, 8, 12, 5));
+    expectParse('8.3.2015 AM12:05', 'd.M.yyyy ah:mm', new Date(2015, 2, 8, 0, 5));
+  });
+
+  angular.forEach({'en-us': ['AM', 'PM'], 'en-gb': ['am', 'pm']}, function(ampms, id) {
+    it('should not add 12 hours to the hours of a 24-hour code in ' + id, inject(function($locale) {
+      $locale.id = id;
+      $locale.DATETIME_FORMATS = angular.extend({}, $locale.DATETIME_FORMATS, {AMPMS: ampms});
+      expectParse('08/03/2015 15:05 ' + ampms[1], 'dd/MM/yyyy HH:mm a', new Date(2015, 2, 8, 15, 5));
+      expectParse('08/03/2015 12:05 ' + ampms[1], 'dd/MM/yyyy HH:mm a', new Date(2015, 2, 8, 12, 5));
+      expectParse('08/03/2015 03:05 ' + ampms[0], 'dd/MM/yyyy HH:mm a', new Date(2015, 2, 8, 3, 5));
+      expectParse('08/03/2015 ' + ampms[1] + ' 15:05', 'dd/MM/yyyy a HH:mm', new Date(2015, 2, 8, 15, 5));
+      expect(dateParser.parse('08/03/2015 ' + ampms[1], 'dd/MM/yyyy a', new Date(2015, 0, 1, 15, 20))).toEqual(new Date(2015, 2, 8, 15, 20));
+    }));
+  });
+
+  it('should read AM and PM before the time zone changes the hours', function() {
+    expectParse('2015-03-08 12:30 AM +0800', 'yyyy-MM-dd hh:mm a Z', new Date(2015, 2, 8, 8, 30));
+    expectParse('2015-03-08 04:30 PM +0800', 'yyyy-MM-dd hh:mm a Z', new Date(2015, 2, 9, 0, 30));
+    expectParse('2015-03-08 12:30 PM -0500', 'yyyy-MM-dd hh:mm a Z', new Date(2015, 2, 8, 7, 30));
+    expectParse('2015-03-08 PM 04:30 +0800', 'yyyy-MM-dd a hh:mm Z', new Date(2015, 2, 9, 0, 30));
+    expectParse('2015-03-08 05:30 +0800 PM', 'yyyy-MM-dd hh:mm Z a', new Date(2015, 2, 9, 1, 30));
+  });
+
+  it('should call a parser for AM and PM in the order of the format', function() {
+    dateParser.overrideParser('a', function(value) {
+      if (value === 'PM') {
+        this.hours += 12;
+        this.minutes = 0;
+      }
+    });
+    expectParse('8.3.2015 3:05 PM', 'd.M.yyyy h:mm a', new Date(2015, 2, 8, 15, 0));
+    expectParse('8.3.2015 3 PM 05', 'd.M.yyyy h a mm', new Date(2015, 2, 8, 15, 5));
+  });
+
   it('should not parse non-string inputs', function() {
     expectParse(123456, 'dd.MM.yyyy', 123456);
     var date = new Date();

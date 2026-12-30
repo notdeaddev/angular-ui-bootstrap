@@ -178,7 +178,8 @@ angular.module('ui.bootstrap.dateparser', [])
             this.hours = 0;
           }
 
-          if (value === 'PM') {
+          // The hours are already right with a 24-hour code
+          if (value === $locale.DATETIME_FORMATS.AMPMS[1] && this.hours < 12) {
             this.hours += 12;
           }
         },
@@ -317,8 +318,33 @@ angular.module('ui.bootstrap.dateparser', [])
 
     return {
       regex: new RegExp('^' + regex.join('') + '$'),
-      map: orderByFilter(map, 'index')
+      map: orderParsers(orderByFilter(map, 'index'))
     };
+  }
+
+  // In the order of the format, except that AM and PM apply to the hours: after them, and before the time zone changes them
+  function orderParsers(map) {
+    var hours, meridian;
+    map.forEach(function(mapper, i) {
+      mapper.group = i + 1;
+      if (/^h/i.test(mapper.key)) {
+        hours = mapper.index;
+      } else if (mapper.key === 'a') {
+        meridian = mapper.index;
+      }
+    });
+
+    return orderByFilter(map, function(mapper) {
+      if (mapper.key === 'a' && hours > meridian) {
+        return hours + 0.5;
+      }
+
+      if (mapper.key === 'Z' && meridian > mapper.index && !(hours > mapper.index)) {
+        return meridian + 0.5;
+      }
+
+      return mapper.index;
+    });
   }
 
   function createFormatter(format) {
@@ -447,14 +473,14 @@ angular.module('ui.bootstrap.dateparser', [])
         fields = { year: 1900, month: 0, date: 1, hours: 0, minutes: 0, seconds: 0, milliseconds: 0 };
       }
 
-      for (var i = 1, n = results.length; i < n; i++) {
-        var mapper = map[i - 1];
+      for (var i = 0; i < map.length; i++) {
+        var mapper = map[i];
         if (mapper.matcher === 'Z') {
           tzOffset = true;
         }
 
         if (mapper.apply) {
-          mapper.apply.call(fields, results[i]);
+          mapper.apply.call(fields, results[mapper.group]);
         }
       }
 

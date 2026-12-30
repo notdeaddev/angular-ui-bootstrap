@@ -1840,6 +1840,26 @@ describe('$uibModal', function() {
       $animate.flush();
     });
 
+    it('should resolve the rendered promise of all the modals opened at once', function() {
+      var rendered = [];
+      open({template: '<div>1</div>'}, true, true).rendered.then(function() {
+        rendered.push(1);
+      });
+      open({template: '<div>2</div>'}).rendered.then(function() {
+        rendered.push(2);
+      });
+      $rootScope.$digest();
+      expect(rendered).toEqual([1, 2]);
+    });
+
+    it('should not take the focus of the modal above', function() {
+      open({template: '<div><input id="below" autofocus></div>'}, true, true);
+      open({template: '<div><input id="above" focus-me></div>'}, true);
+      document.getElementById('above').focus();
+      $animate.flush();
+      expect(document.activeElement.id).toBe('above');
+    });
+
     it('should have top class only on top window', function () {
       var modal1 = open({template: '<div>Content1</div>', windowClass: 'modal1', windowTopClass: 'modal-top'});
       expect($document.find('div.modal1')).toHaveClass('modal-top');

@@ -142,9 +142,13 @@ angular.module('ui.bootstrap.modal', ['ui.bootstrap.multiMap', 'ui.bootstrap.sta
 
           $q.when(animationPromise).then(function() {
             // Notify {@link $modalStack} that modal is rendered.
-            var modal = $modalStack.getTop();
-            if (modal) {
-              $modalStack.modalRendered(modal.key);
+            var modalInstance = scope.$parent.$$uibModalInstance;
+            $modalStack.modalRendered(modalInstance);
+
+            // Do not take the focus when the modal is already closed, or behind another one
+            var topModal = $modalStack.getTop();
+            if (modalInstance && (!topModal || topModal.key !== modalInstance)) {
+              return;
             }
 
             /**
@@ -499,6 +503,7 @@ angular.module('ui.bootstrap.modal', ['ui.bootstrap.multiMap', 'ui.bootstrap.sta
           // we need to explicitly add the modal index to the modal scope
           // because it is needed by ngStyle to compute the zIndex property.
           modal.scope.$$topModalIndex = topModalIndex;
+          modal.scope.$$uibModalInstance = modalInstance;
         }
         $animate.enter($compile(angularDomEl)(modal.scope), appendToElement);
 

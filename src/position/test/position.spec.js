@@ -455,6 +455,18 @@ describe('$uibPosition service', function () {
     });
   });
 
+  describe('adjustTop', function() {
+    it('should follow the height of an element above its host', function() {
+      expect($uibPosition.adjustTop(['top', 'left'], {top: 100}, 20, 30)).toEqual({top: '70px'});
+      expect($uibPosition.adjustTop(['top'], {top: 100}, 20, 20)).toBeUndefined();
+    });
+
+    it('should not move an element beside its host', function() {
+      expect($uibPosition.adjustTop(['right', 'top'], {top: 100}, 20, 30)).toBeUndefined();
+      expect($uibPosition.adjustTop(['left', 'top'], {top: 100}, 20, 30)).toBeUndefined();
+    });
+  });
+
   describe('smart positioning', function() {
     var viewportOffset, el;
 

@@ -541,7 +541,7 @@ angular.module('ui.bootstrap.position', [])
        * @param {number} currentHeight - The current height for the elem.
        */
       adjustTop: function(placementClasses, containerPosition, initialHeight, currentHeight) {
-        if (placementClasses.indexOf('top') !== -1 && initialHeight !== currentHeight) {
+        if (placementClasses[0] === 'top' && initialHeight !== currentHeight) {
           return {
             top: containerPosition.top - currentHeight + 'px'
           };

@@ -914,6 +914,26 @@ describe('uib-dropdown', function() {
       expect(focusEl).toHaveFocus();
     });
 
+    it('should not throw when there are fewer elements than before, or none', function() {
+      $rootScope.items = [1, 2, 3];
+      element = $compile('<li uib-dropdown keyboard-nav><a href uib-dropdown-toggle></a><ul uib-dropdown-menu><li ng-repeat="item in items"><a href>{{item}}</a></li></ul></li>')($rootScope);
+      $document.find('body').append(element);
+      clickDropdownToggle();
+      triggerKeyDown(getFocusedElement(), 38);
+      expect(element.find('ul a').eq(2)).toHaveFocus();
+
+      $rootScope.$apply('items = [1, 2]');
+      element.find('ul a')[0].focus();
+      triggerKeyDown(getFocusedElement(), 40);
+      expect(element.find('ul a').eq(1)).toHaveFocus();
+
+      $rootScope.$apply('items = []');
+      element.find('[uib-dropdown-toggle]').focus();
+      triggerKeyDown(getFocusedElement(), 40);
+      triggerKeyDown(getFocusedElement(), 38);
+      expect(element.find('[uib-dropdown-toggle]')).toHaveFocus();
+    });
+
     it('should move one element at a time after another dropdown was open', function() {
       element = angular.element('<div>').append(dropdown(), dropdown());
       $document.find('body').append(element);

@@ -204,9 +204,7 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
         if (!angular.isNumber(self.selectedOption)) {
           self.selectedOption = 0;
         } else {
-          self.selectedOption = self.selectedOption === elems.length - 1 ?
-            self.selectedOption :
-            self.selectedOption + 1;
+          self.selectedOption = Math.min(self.selectedOption + 1, elems.length - 1);
         }
         break;
       }
@@ -214,13 +212,14 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
         if (!angular.isNumber(self.selectedOption)) {
           self.selectedOption = elems.length - 1;
         } else {
-          self.selectedOption = self.selectedOption === 0 ?
-            0 : self.selectedOption - 1;
+          self.selectedOption = Math.max(Math.min(self.selectedOption, elems.length) - 1, 0);
         }
         break;
       }
     }
-    elems[self.selectedOption].focus();
+    if (elems.length) {
+      elems[self.selectedOption].focus();
+    }
   };
 
   scope.getDropdownElement = function() {

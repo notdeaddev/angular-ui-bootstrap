@@ -97,6 +97,44 @@ describe('tooltip', function() {
     expect(tooltipScope.placement).toBe('right');
   }));
 
+  it('should replace the class of the placement when it opens again before it is removed', inject(function($compile, $timeout, $uibPosition) {
+    var placement = 'bottom';
+    spyOn($uibPosition, 'positionElements').and.callFake(function() {
+      return { top: 0, left: 0, placement: placement };
+    });
+    elm = $compile('<div><span uib-tooltip="tooltip text" tooltip-placement="auto top">Text</span></div>')(scope).find('span');
+    scope.$digest();
+
+    trigger(elm, 'mouseenter');
+    $timeout.flush(0);
+    expect(elm.next()).toHaveClass('bottom');
+    expect(elm.next()).not.toHaveClass('top');
+
+    trigger(elm, 'mouseleave');
+    placement = 'top';
+    trigger(elm, 'mouseenter');
+    $timeout.flush(0);
+    expect(elm.next()).toHaveClass('top');
+    expect(elm.next()).not.toHaveClass('bottom');
+  }));
+
+  it('should append to the body of the page, not to the one of a foreignObject', inject(function($compile) {
+    var foreignObject = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
+    foreignObject.appendChild(document.createElementNS('http://www.w3.org/1999/xhtml', 'body'));
+    elmBody = angular.element('<div><span uib-tooltip="tooltip text" tooltip-append-to-body="true">Text</span></div>').append(foreignObject);
+    $document.find('body').append(elmBody);
+    var otherScope = scope.$new();
+    $compile(elmBody)(otherScope);
+    otherScope.$digest();
+
+    trigger(elmBody.find('span'), 'mouseenter');
+    expect($document.find('.tooltip').length).toBe(1);
+    expect($document.find('.tooltip').parent()[0]).toBe(document.body);
+
+    otherScope.$destroy();
+    elmBody.remove();
+  }));
+
   it('should work inside an ngRepeat', inject(function($compile) {
     elm = $compile(angular.element(
       '<ul>'+
@@ -207,6 +245,33 @@ describe('tooltip', function() {
     elm.remove();
     elmScope.$destroy();
     expect(elmBody.children().length).toBe(0);
+  }));
+
+  it('should still close with Escape when the scope of another tooltip is destroyed', inject(function($compile) {
+    trigger(elm, 'mouseenter');
+    expect(tooltipScope.isOpen).toBe(true);
+
+    var otherScope = scope.$new();
+    elmBody.append($compile('<span uib-tooltip="other">Other</span>')(otherScope));
+    otherScope.$digest();
+    otherScope.$destroy();
+
+    var e = $.Event('keyup');
+    e.which = 27;
+    $document.trigger(e);
+    scope.$digest();
+    expect(tooltipScope.isOpen).toBe(false);
+  }));
+
+  it('should not throw when the scope is destroyed before the next digest', inject(function($compile) {
+    var otherScope = scope.$new();
+    var otherElm = $compile('<button disabled uib-tooltip="text" tooltip-title="title" tooltip-placement="left">Other</button>')(otherScope);
+    otherElm.triggerHandler('mouseenter');
+    otherScope.$destroy();
+
+    expect(function() {
+      scope.$digest();
+    }).not.toThrow();
   }));
 
   it('issue 1191 - scope on the popup should always be child of correct element scope', function() {
@@ -621,6 +686,34 @@ describe('tooltip', function() {
       angular.element($document[0].body).trigger('click');
       tooltipScope.$digest();
       expect(tooltipScope.isOpen).toBeFalsy();
+    }));
+
+    it('should not hide with "outsideClick" when a click inside of the tooltip or its element removes the target', inject(function($compile, $document) {
+      scope.first = true;
+      elmBody = $compile(
+        '<div><button uib-tooltip="tooltip text" tooltip-animation="false" tooltip-trigger="\'outsideClick\'"><i ng-if="first">1</i><i ng-if="!first">2</i></button></div>'
+      )(scope);
+      $document.find('body').append(elmBody);
+      scope.$digest();
+      elm = elmBody.find('button');
+      elm.on('click', function() {
+        scope.$apply('first = !first');
+      });
+
+      elm.find('i')[0].click();
+      expect(elmBody.find('.tooltip').length).toBe(1);
+
+      var button = angular.element('<b>').appendTo(elmBody.find('.tooltip')).on('click', function() {
+        button.remove();
+      });
+      button[0].click();
+      scope.$digest();
+      expect(elmBody.find('.tooltip').length).toBe(1);
+
+      $document.find('body')[0].click();
+      scope.$digest();
+      expect(elmBody.find('.tooltip').length).toBe(0);
+      elmBody.remove();
     }));
 
     it('should support objects', inject(function($compile) {

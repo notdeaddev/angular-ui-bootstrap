@@ -145,6 +145,22 @@ describe('$uibPosition service', function () {
       });
     });
 
+    it('measures the offset to the viewport when the body only hides its horizontal overflow', function() {
+      el.css({ overflow: 'visible', height: '5000px' });
+      var body = $document.find('body');
+      body.css('overflow-x', 'hidden');
+      window.scrollTo(0, el.offset().top);
+
+      var innerBCR = document.getElementById('inner').getBoundingClientRect();
+      var vpOffset = $uibPosition.viewportOffset(document.getElementById('inner'));
+      expect(window.pageYOffset).toBeGreaterThan(0);
+      expect(vpOffset.top).toBe(Math.round(innerBCR.top));
+      expect(vpOffset.bottom).toBe(Math.round(document.documentElement.clientHeight - innerBCR.bottom));
+
+      body.css('overflow-x', '');
+      window.scrollTo(0, 0);
+    });
+
     it('measures the offset when scrolled', function() {
       var innerEl = document.getElementById('inner');
       innerEl.style.width = '300px';
@@ -228,6 +244,15 @@ describe('$uibPosition service', function () {
         top: 3,
         left: 3
       });
+    });
+  });
+
+  describe('scrollbarWidth', function() {
+    it('does not depend on the width of the body', function() {
+      var body = $document.find('body');
+      body.css('width', '500px');
+      expect($uibPosition.scrollbarWidth(true)).toBeLessThan(50);
+      body.css('width', '');
     });
   });
 
@@ -452,6 +477,18 @@ describe('$uibPosition service', function () {
 
     it('should position elements on right-bottom when "right-bottom" specified', function() {
       expect($uibPosition.positionElements({}, new TargetElMock(10, 10), 'right-bottom', true)).toBePositionedAt(110, 120);
+    });
+  });
+
+  describe('adjustTop', function() {
+    it('should follow the height of an element above its host', function() {
+      expect($uibPosition.adjustTop(['top', 'left'], {top: 100}, 20, 30)).toEqual({top: '70px'});
+      expect($uibPosition.adjustTop(['top'], {top: 100}, 20, 20)).toBeUndefined();
+    });
+
+    it('should not move an element beside its host', function() {
+      expect($uibPosition.adjustTop(['right', 'top'], {top: 100}, 20, 30)).toBeUndefined();
+      expect($uibPosition.adjustTop(['left', 'top'], {top: 100}, 20, 30)).toBeUndefined();
     });
   });
 

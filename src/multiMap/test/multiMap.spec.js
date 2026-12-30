@@ -24,6 +24,22 @@ describe('multi map', function() {
     expect(multiMap.hasKey('foo')).toBe(false);
   });
 
+  it('should support elements as keys', function() {
+    var first = document.createElement('div');
+    var second = document.createElement('div');
+    multiMap.put(first, 'foo');
+    multiMap.put(second, 'bar');
+
+    expect(multiMap.get(first)).toEqual(['foo']);
+    expect(multiMap.get(second)).toEqual(['bar']);
+    expect(multiMap.keys()).toEqual([first, second]);
+
+    multiMap.remove(first, 'foo');
+
+    expect(multiMap.hasKey(first)).toBe(false);
+    expect(multiMap.get(second)).toEqual(['bar']);
+  });
+
   it('should support getting the keys', function() {
     multiMap.put('foo', 'bar');
     multiMap.put('baz', 'boo');

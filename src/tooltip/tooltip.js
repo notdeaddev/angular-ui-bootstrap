@@ -262,6 +262,8 @@ angular.module('ui.bootstrap.tooltip', ['ui.bootstrap.position', 'ui.bootstrap.s
 
               // And show the tooltip.
               ttScope.$evalAsync(function() {
+                if (!ttScope) { return; }
+
                 ttScope.isOpen = true;
                 assignIsOpen(true);
                 positionTooltip();
@@ -327,7 +329,7 @@ angular.module('ui.bootstrap.tooltip', ['ui.bootstrap.position', 'ui.bootstrap.s
               tooltipLinkedScope = ttScope.$new();
               tooltip = tooltipLinker(tooltipLinkedScope, function(tooltip) {
                 if (appendToBody) {
-                  $document.find('body').append(tooltip);
+                  $document.find('body').eq(0).append(tooltip); // <foreignObject> can have a body too
                 } else {
                   element.after(tooltip);
                 }
@@ -377,8 +379,11 @@ angular.module('ui.bootstrap.tooltip', ['ui.bootstrap.position', 'ui.bootstrap.s
 
               ttScope.popupClass = attrs[prefix + 'Class'];
               ttScope.placement = angular.isDefined(attrs[prefix + 'Placement']) ? attrs[prefix + 'Placement'] : options.placement;
-              var placement = $position.parsePlacement(ttScope.placement);
-              lastPlacement = placement[1] ? placement[0] + '-' + placement[1] : placement[0];
+              // A tooltip that is still fading out keeps its classes
+              if (!tooltip) {
+                var placement = $position.parsePlacement(ttScope.placement);
+                lastPlacement = placement[1] ? placement[0] + '-' + placement[1] : placement[0];
+              }
 
               var delay = parseInt(attrs[prefix + 'PopupDelay'], 10);
               var closeDelay = parseInt(attrs[prefix + 'PopupCloseDelay'], 10);
@@ -399,7 +404,10 @@ angular.module('ui.bootstrap.tooltip', ['ui.bootstrap.position', 'ui.bootstrap.s
             /**
              * Observe the relevant attributes.
              */
+            // AngularJS calls the observers later, maybe after the scope was destroyed
             attrs.$observe('disabled', function(val) {
+              if (!ttScope) { return; }
+
               if (val) {
                 cancelShow();
               }
@@ -446,6 +454,8 @@ angular.module('ui.bootstrap.tooltip', ['ui.bootstrap.position', 'ui.bootstrap.s
               } else {
                 observers.push(
                   attrs.$observe(ttType, function(val) {
+                    if (!ttScope) { return; }
+
                     ttScope.content = val;
                     if (!val && ttScope.isOpen) {
                       hide();
@@ -458,6 +468,8 @@ angular.module('ui.bootstrap.tooltip', ['ui.bootstrap.position', 'ui.bootstrap.s
 
               observers.push(
                 attrs.$observe(prefix + 'Title', function(val) {
+                  if (!ttScope) { return; }
+
                   ttScope.title = val;
                   if (ttScope.isOpen) {
                     positionTooltip();
@@ -467,6 +479,8 @@ angular.module('ui.bootstrap.tooltip', ['ui.bootstrap.position', 'ui.bootstrap.s
 
               observers.push(
                 attrs.$observe(prefix + 'Placement', function(val) {
+                  if (!ttScope) { return; }
+
                   ttScope.placement = val ? val : options.placement;
                   if (ttScope.isOpen) {
                     positionTooltip();
@@ -484,13 +498,19 @@ angular.module('ui.bootstrap.tooltip', ['ui.bootstrap.position', 'ui.bootstrap.s
               }
             }
 
+            // The path of the event has the elements that another handler of the click removed from the page
+            function isClickInside(e, elem) {
+              var event = e.originalEvent || e;
+              return elem.contains(e.target) || !!event.composedPath && event.composedPath().indexOf(elem) !== -1;
+            }
+
             // hide tooltips/popovers for outsideClick trigger
             function bodyHideTooltipBind(e) {
               if (!ttScope || !ttScope.isOpen || !tooltip) {
                 return;
               }
               // make sure the tooltip/popover link or tool tooltip/popover itself were not clicked
-              if (!element[0].contains(e.target) && !tooltip[0].contains(e.target)) {
+              if (!isClickInside(e, element[0]) && !isClickInside(e, tooltip[0])) {
                 hideTooltipBind();
               }
             }
@@ -623,7 +643,7 @@ function ($animate, $sce, $compile, $templateRequest, $$uibTrustedHtml) {
           //set the 2nd param to true to ignore the template request error so that the inner
           //contents and scope can be cleaned up.
           $templateRequest(src, true).then(function(response) {
-            if (thisChangeId !== changeCounter) { return; }
+            if (thisChangeId !== changeCounter || scope.$$destroyed) { return; }
             var newScope = origScope.$new();
             var template = $$uibTrustedHtml(response);
 

@@ -58,6 +58,23 @@ describe('tooltip template', function() {
     expect(elmBody.children().length).toBe(1);
   }));
 
+  it('should not leave a scope when it closes before the template is loaded', inject(function($httpBackend) {
+    $httpBackend.whenGET('slowUrl').respond('<span>slow</span>');
+    scope.templateUrl = 'slowUrl';
+    scope.$digest();
+    var lastChild = scope.$$childTail;
+
+    trigger(elm, 'mouseenter');
+    trigger(elm, 'mouseleave');
+    inject(function($timeout) {
+      $timeout.flush();
+    });
+    expect(elmBody.children().length).toBe(1);
+
+    $httpBackend.flush();
+    expect(scope.$$childTail).toBe(lastChild);
+  }));
+
   it('should show updated text', inject(function() {
     scope.myTemplateText = 'some text';
 

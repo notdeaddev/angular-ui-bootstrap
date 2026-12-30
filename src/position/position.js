@@ -91,7 +91,9 @@ angular.module('ui.bootstrap.position', [])
           if (angular.isUndefined(BODY_SCROLLBAR_WIDTH)) {
             var bodyElem = $document.find('body');
             bodyElem.addClass('uib-position-body-scrollbar-measure');
-            BODY_SCROLLBAR_WIDTH = $window.innerWidth - bodyElem[0].clientWidth;
+            // Of the viewport, or of the body if the html element has its own overflow. The margins of the body do not count.
+            BODY_SCROLLBAR_WIDTH = Math.max($window.innerWidth - $document[0].documentElement.clientWidth,
+              bodyElem[0].offsetWidth - bodyElem[0].clientWidth);
             BODY_SCROLLBAR_WIDTH = isFinite(BODY_SCROLLBAR_WIDTH) ? BODY_SCROLLBAR_WIDTH : 0;
             bodyElem.removeClass('uib-position-body-scrollbar-measure');
           }
@@ -306,6 +308,10 @@ angular.module('ui.bootstrap.position', [])
         var offsetBCR = {top: 0, left: 0, bottom: 0, right: 0};
 
         var offsetParent = useDocument ? $document[0].documentElement : this.scrollParent(elem);
+        // The browser applies the overflow of the body to the viewport, unless the html element has its own
+        if (offsetParent === $document[0].body && $window.getComputedStyle($document[0].documentElement).overflow === 'visible') {
+          offsetParent = $document[0].documentElement;
+        }
         var offsetParentBCR = offsetParent.getBoundingClientRect();
 
         offsetBCR.top = offsetParentBCR.top + offsetParent.clientTop;
@@ -541,7 +547,7 @@ angular.module('ui.bootstrap.position', [])
        * @param {number} currentHeight - The current height for the elem.
        */
       adjustTop: function(placementClasses, containerPosition, initialHeight, currentHeight) {
-        if (placementClasses.indexOf('top') !== -1 && initialHeight !== currentHeight) {
+        if (placementClasses[0] === 'top' && initialHeight !== currentHeight) {
           return {
             top: containerPosition.top - currentHeight + 'px'
           };

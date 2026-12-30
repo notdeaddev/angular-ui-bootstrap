@@ -15,7 +15,10 @@ module.exports = defineConfig({
   reporter: process.env.CI ? [['github'], ['list']] : 'dot',
   use: {
     browserName,
-    launchOptions: { executablePath: browserName === 'chromium' ? process.env.CHROME_BIN || undefined : undefined },
+    launchOptions: {
+      executablePath: browserName === 'chromium' ? process.env.CHROME_BIN || undefined : undefined,
+      ignoreDefaultArgs: ['--hide-scrollbars'] // they matter for the position of the menus
+    },
     trace: { mode: 'retain-on-failure', screenshots: false }
   },
   projects: ['jqlite', 'jquery'].map(name => ({ name, use: { baseURL: `${origin}/${name}/` } })),

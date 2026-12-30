@@ -514,7 +514,7 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
     var $popup = $compile(popUpEl)(scope);
 
     if (appendToBody) {
-      $document.find('body').append($popup);
+      $document.find('body').eq(0).append($popup); // <foreignObject> can have a body too
     } else if (appendTo) {
       angular.element(appendTo).eq(0).append($popup);
     } else {

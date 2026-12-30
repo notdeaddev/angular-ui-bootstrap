@@ -1632,6 +1632,21 @@ describe('typeahead tests', function() {
     });
   });
 
+  it('should append to the body of the page, not to the one of a foreignObject', function() {
+    var foreignObject = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
+    foreignObject.appendChild(document.createElementNS('http://www.w3.org/1999/xhtml', 'body'));
+    var element = angular.element('<div><input ng-model="result" uib-typeahead="item for item in source | filter:$viewValue" typeahead-append-to-body="true"></div>').append(foreignObject);
+    $document.find('body').append(element);
+    $compile(element)($scope);
+    changeInputValueTo(element, 'ba');
+
+    var popup = $document.find('ul.dropdown-menu');
+    expect(popup.length).toBe(1);
+    expect(popup.parent()[0]).toBe(document.body);
+    expect($document.find('body')).toBeOpenWithActive(2, 0);
+    element.remove();
+  });
+
   describe('focus first', function() {
     it('should focus the first element by default', function() {
       var element = prepareInputEl('<div><input ng-model="result" uib-typeahead="item for item in source | filter:$viewValue"></div>');

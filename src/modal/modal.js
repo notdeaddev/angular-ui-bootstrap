@@ -89,9 +89,17 @@ angular.module('ui.bootstrap.modal', ['ui.bootstrap.multiMap', 'ui.bootstrap.sta
         element.addClass(attrs.windowTopClass || '');
         scope.size = attrs.size;
 
+        // Browsers also trigger a click on the window when the button is pressed in its content, and released outside
+        var pressedInContent = false;
+        element.on('mousedown', function(evt) {
+          pressedInContent = evt.target !== element[0];
+        });
+
         scope.close = function(evt) {
           var modal = $modalStack.getTop();
-          if (modal && modal.value.backdrop &&
+          var ignoreClick = pressedInContent;
+          pressedInContent = false;
+          if (modal && !ignoreClick && modal.value.backdrop &&
             modal.value.backdrop !== 'static' &&
             evt.target === evt.currentTarget) {
             evt.preventDefault();

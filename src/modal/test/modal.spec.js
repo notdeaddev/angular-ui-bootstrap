@@ -519,6 +519,19 @@ describe('$uibModal', function() {
       expect($document).toHaveModalsOpen(0);
     });
 
+    it('should not close when the mouse button is pressed in the content and released outside', function() {
+      open({template: '<div id="content">Content</div>'});
+      var modalEl = $document.find('body > div.modal');
+
+      // Browsers trigger the click on the common ancestor
+      $document.find('#content').mousedown();
+      modalEl.mouseup().click();
+      expect($uibModalStack.getTop()).toBeDefined();
+
+      modalEl.mousedown().mouseup().click();
+      expect($uibModalStack.getTop()).toBeUndefined();
+    });
+
     it('should return to the element which had focus before the dialog was invoked', function() {
       var link = '<a href>Link</a>';
       var element = angular.element(link);

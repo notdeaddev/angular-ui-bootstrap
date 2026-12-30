@@ -77,4 +77,19 @@ describe('uibIsClass', function() {
     expect(element.find('.active').length).toEqual(1);
     expect(element.find('.active').text()).toEqual('');
   });
+
+  it('handles removal of a parent scope', inject(function($compile) {
+    $rootScope.rows = [[1, 2], [3, 4]];
+    $rootScope.activeItem = 1;
+    element = $compile('<div><div ng-repeat="row in rows"><div ng-repeat="item in row" ' +
+      'uib-is-class="activeClass for activeItem on item">{{ item }}</div></div></div>')($rootScope);
+    $rootScope.$digest();
+    expect(element.find('.active').text()).toEqual('1');
+
+    $rootScope.rows.shift();
+    $rootScope.$digest();
+    $rootScope.activeItem = 4;
+    $rootScope.$digest();
+    expect(element.find('.active').text()).toEqual('4');
+  }));
 });

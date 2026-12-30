@@ -360,6 +360,22 @@ describe('datepicker', function() {
       expect(element.html()).toBe('<div class="ng-binding">baz</div>');
     });
 
+    it('shows the selected date of each datepicker of a list', function() {
+      $rootScope.items = [{date: new Date('September 10, 2010')}, {date: new Date('September 20, 2010')}];
+      element = $compile('<div><div ng-repeat="item in items"><div uib-datepicker ng-model="item.date"></div></div></div>')($rootScope);
+      $rootScope.$digest();
+      expect(element.find('.btn-info').text()).toBe('1020');
+
+      $rootScope.items[1].date = new Date('September 21, 2010');
+      $rootScope.$digest();
+      expect(element.find('.btn-info').text()).toBe('1021');
+
+      $rootScope.items.shift();
+      $rootScope.items[0].date = new Date('September 22, 2010');
+      $rootScope.$digest();
+      expect(element.find('.btn-info').text()).toBe('22');
+    });
+
     describe('basic functionality', function() {
       beforeEach(function() {
         element = $compile('<div uib-datepicker ng-model="date"></div>')($rootScope);

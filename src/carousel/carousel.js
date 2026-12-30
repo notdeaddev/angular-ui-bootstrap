@@ -26,7 +26,7 @@ angular.module('ui.bootstrap.carousel', [])
 
       currentIndex = slide.index;
       $scope.active = slide.index;
-      setActive(currentIndex);
+      setActive(findSlideIndex(slide));
       self.select(slides[findSlideIndex(slide)]);
       if (slides.length === 1) {
         $scope.play();
@@ -66,10 +66,11 @@ angular.module('ui.bootstrap.carousel', [])
 
   self.removeSlide = function(slide) {
     var index = findSlideIndex(slide);
+    var activeIndex = findActiveIndex();
 
     //get the index of the slide inside the carousel
     slides.splice(index, 1);
-    if (slides.length > 0 && currentIndex === index) {
+    if (slides.length > 0 && activeIndex === index) {
       if (index >= slides.length) {
         currentIndex = slides.length - 1;
         $scope.active = currentIndex;
@@ -81,7 +82,7 @@ angular.module('ui.bootstrap.carousel', [])
         setActive(currentIndex);
         self.select(slides[index]);
       }
-    } else if (currentIndex > index) {
+    } else if (activeIndex > index) {
       currentIndex--;
       $scope.active = currentIndex;
     }
@@ -117,11 +118,11 @@ angular.module('ui.bootstrap.carousel', [])
   };
 
   $scope.isPrevDisabled = function() {
-    return $scope.active === 0 && $scope.noWrap();
+    return self.getCurrentIndex() === 0 && $scope.noWrap();
   };
 
   $scope.isNextDisabled = function() {
-    return $scope.active === slides.length - 1 && $scope.noWrap();
+    return self.getCurrentIndex() === slides.length - 1 && $scope.noWrap();
   };
 
   $scope.pause = function() {
@@ -167,8 +168,19 @@ angular.module('ui.bootstrap.carousel', [])
       if (slide) {
         setActive(index);
         self.select(slides[index]);
-        currentIndex = index;
+        currentIndex = angular.isDefined(slide.slide.index) ? slide.slide.index : index;
       }
+    }
+  });
+
+  //the index of the active slide can change, or not be the expected one, after the removal of another slide
+  $scope.$watch(function() {
+    var activeSlide = slides[findActiveIndex()];
+    return !!activeSlide && angular.isDefined(activeSlide.slide.index) && activeSlide.slide.index !== currentIndex;
+  }, function(outdated) {
+    if (outdated) {
+      currentIndex = slides[findActiveIndex()].slide.index;
+      $scope.active = currentIndex;
     }
   });
 
@@ -184,11 +196,13 @@ angular.module('ui.bootstrap.carousel', [])
     }
 
     angular.extend(slide, {direction: direction});
-    angular.extend(slides[currentIndex].slide || {}, {direction: direction});
+    var currentIdx = self.getCurrentIndex();
+    if (angular.isNumber(currentIdx)) {
+      angular.extend(slides[currentIdx].slide, {direction: direction});
+    }
     if ($animate.enabled($element) && !$scope.$currentTransition &&
       slides[index].element && self.slides.length > 1) {
       slides[index].element.data(SLIDE_DIRECTION, slide.direction);
-      var currentIdx = self.getCurrentIndex();
 
       if (angular.isNumber(currentIdx) && slides[currentIdx].element) {
         slides[currentIdx].element.data(SLIDE_DIRECTION, slide.direction);
@@ -214,6 +228,14 @@ angular.module('ui.bootstrap.carousel', [])
   function findSlideIndex(slide) {
     for (var i = 0; i < slides.length; i++) {
       if (slides[i].slide === slide) {
+        return i;
+      }
+    }
+  }
+
+  function findActiveIndex() {
+    for (var i = 0; i < slides.length; i++) {
+      if (slides[i].slide.active) {
         return i;
       }
     }

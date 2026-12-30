@@ -11,6 +11,9 @@ updates:
       # Old versions that the specs run with
       - dependency-name: jquery-2.2
       - dependency-name: '*-1.8'
+      # jQuery 4 needs the next version of AngularJS
+      - dependency-name: jquery
+        update-types: ['version-update:semver-major']
       # The last version with the HTML and CSS of the templates
       - dependency-name: bootstrap
         update-types: ['version-update:semver-major']

@@ -751,6 +751,96 @@ describe('tabs', function() {
       expect(contents().eq(0)).toHaveClass('active');
     }));
 
+    it('should follow the updated index of the tabs', inject(function($compile, $rootScope) {
+      scope = $rootScope.$new();
+      scope.list = [1, 2, 3];
+      scope.active = 2;
+      elm = $compile('<uib-tabset active="active"><uib-tab index="$index" ng-repeat="i in list" heading="tab {{i}}">content {{i}}</uib-tab></uib-tabset>')(scope);
+      scope.$apply();
+
+      function expectActiveTab(position) {
+        expect(titles().filter('.active').length).toBe(1);
+        expect(titles().eq(position)).toHaveClass('active');
+        expect(contents().filter('.active').length).toBe(1);
+        expect(contents().eq(position)).toHaveClass('active');
+        expect(scope.active).toBe(position);
+      }
+
+      // The active tab stays the same one, with its new index
+      scope.$apply('list = [1, 3]');
+      expectActiveTab(1);
+
+      // A new tab does not get the same index as another one
+      scope.$apply('list = [1, 3, 4]');
+      expectActiveTab(1);
+      titles().find('> a').eq(2).click();
+      expectActiveTab(2);
+
+      scope.$apply('active = 1');
+      expectActiveTab(1);
+    }));
+
+    describe('with tabs that are moved', function() {
+      beforeEach(inject(function($compile, $rootScope) {
+        scope = $rootScope.$new();
+        scope.list = [1, 2, 3];
+        scope.active = 1;
+        scope.deselect = jasmine.createSpy('deselect');
+        elm = $compile('<uib-tabset active="active"><uib-tab index="$index" ng-repeat="i in list" deselect="deselect($selectedIndex)" heading="tab {{i}}">content {{i}}</uib-tab></uib-tabset>')(scope);
+        scope.$apply();
+      }));
+
+      function expectActiveTab(i) {
+        expect(titles().filter('.active').text().trim()).toBe('tab ' + i);
+        expect(contents().filter('.active').text().trim()).toBe('content ' + i);
+        expect(scope.active).toBe(scope.list.indexOf(i));
+      }
+
+      // With ngAnimate, a pane that is moved and changes its class in the same digest keeps the wrong class
+      it('should not move the contents', inject(function($animate) {
+        spyOn($animate, 'move').and.callThrough();
+        scope.$apply('list = [3, 1, 2]');
+        expectActiveTab(2);
+        scope.$apply('list = [3, 1, 2, 4]');
+        scope.$apply('active = 3');
+        expectActiveTab(4);
+        scope.$apply('list = [5, 4, 2, 1, 3]');
+        expectActiveTab(4);
+
+        var moved = $animate.move.calls.allArgs().filter(function(args) {
+          return args[0].hasClass('tab-pane');
+        });
+        expect(moved.length).toBe(0);
+      }));
+
+      it('should keep the active tab when another one is added with its previous index', function() {
+        scope.$apply('list = [3, 1, 2]');
+        scope.$apply('active = 0');
+        scope.$apply('list = [4, 3, 1, 2]');
+        expectActiveTab(3);
+      });
+
+      it('should give the displayed position to the deselect callback', function() {
+        scope.$apply('list = [3, 1, 2]');
+        expectActiveTab(2);
+        titles().find('> a').eq(0).click();
+        expectActiveTab(3);
+        expect(scope.deselect).toHaveBeenCalledWith(0);
+      });
+
+      it('should select the displayed neighbour of a removed tab', function() {
+        scope.$apply('list = [3, 1, 2]');
+        scope.$apply('active = 0');
+        expectActiveTab(3);
+        scope.$apply('list = [1, 2]');
+        expectActiveTab(1);
+        scope.$apply('list = [2, 1]');
+        expectActiveTab(1);
+        scope.$apply('list = [2]');
+        expectActiveTab(2);
+      });
+    });
+
     it('should not select tabs when being destroyed', inject(function($controller, $compile, $rootScope) {
       var selectList = [],
         deselectList = [],

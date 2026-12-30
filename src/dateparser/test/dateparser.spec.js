@@ -658,6 +658,13 @@ describe('date parser', function() {
       expect(expectBaseParse('1', 'd', baseDate, new Date(2010, 10, 1)));
     });
 
+    it('should use the last day of the month when it does not have the day of the base date', function() {
+      expectBaseParse('02/2015', 'MM/yyyy', new Date(2015, 0, 31), new Date(2015, 1, 28));
+      expectBaseParse('April', 'MMMM', new Date(2015, 0, 31), new Date(2015, 3, 30));
+      expectBaseParse('2015', 'yyyy', new Date(2016, 1, 29), new Date(2015, 1, 28));
+      expectBaseParse('31/02/2015', 'dd/MM/yyyy', new Date(2015, 0, 31), undefined);
+    });
+
     it('should ignore the base date when it is an invalid date', inject(function($log) {
       spyOn($log, 'warn');
       expect(expectBaseParse('30-12', 'dd-MM', new Date('foo'), new Date(1900, 11, 30)));

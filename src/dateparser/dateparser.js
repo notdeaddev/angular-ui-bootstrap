@@ -491,6 +491,13 @@ angular.module('ui.bootstrap.dateparser', [])
         }
       }
 
+      // The day of the base date may not exist in the month of the input, when the format has no day
+      if (!map.some(function(mapper) { return mapper.key.charAt(0) === 'd'; })) {
+        while (fields.date > 28 && !isValid(fields.year, fields.month, fields.date)) {
+          fields.date--;
+        }
+      }
+
       var datesetter = tzOffset ? Date.prototype.setUTCFullYear :
         Date.prototype.setFullYear;
       var timesetter = tzOffset ? Date.prototype.setUTCHours :

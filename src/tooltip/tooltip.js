@@ -329,7 +329,7 @@ angular.module('ui.bootstrap.tooltip', ['ui.bootstrap.position', 'ui.bootstrap.s
               tooltipLinkedScope = ttScope.$new();
               tooltip = tooltipLinker(tooltipLinkedScope, function(tooltip) {
                 if (appendToBody) {
-                  $document.find('body').append(tooltip);
+                  $document.find('body').eq(0).append(tooltip); // <foreignObject> can have a body too
                 } else {
                   element.after(tooltip);
                 }

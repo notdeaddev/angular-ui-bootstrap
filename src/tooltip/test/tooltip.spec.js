@@ -118,6 +118,23 @@ describe('tooltip', function() {
     expect(elm.next()).not.toHaveClass('bottom');
   }));
 
+  it('should append to the body of the page, not to the one of a foreignObject', inject(function($compile) {
+    var foreignObject = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
+    foreignObject.appendChild(document.createElementNS('http://www.w3.org/1999/xhtml', 'body'));
+    elmBody = angular.element('<div><span uib-tooltip="tooltip text" tooltip-append-to-body="true">Text</span></div>').append(foreignObject);
+    $document.find('body').append(elmBody);
+    var otherScope = scope.$new();
+    $compile(elmBody)(otherScope);
+    otherScope.$digest();
+
+    trigger(elmBody.find('span'), 'mouseenter');
+    expect($document.find('.tooltip').length).toBe(1);
+    expect($document.find('.tooltip').parent()[0]).toBe(document.body);
+
+    otherScope.$destroy();
+    elmBody.remove();
+  }));
+
   it('should work inside an ngRepeat', inject(function($compile) {
     elm = $compile(angular.element(
       '<ul>'+

@@ -145,7 +145,7 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
     setIsOpen = angular.noop,
     toggleInvoker = $attrs.onToggle ? $parse($attrs.onToggle) : angular.noop,
     keynavEnabled = false,
-    body = $document.find('body');
+    body = $document.find('body').eq(0); // <foreignObject> can have a body too
 
   $element.addClass('dropdown');
 

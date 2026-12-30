@@ -914,6 +914,19 @@ describe('uib-dropdown', function() {
     });
   });
 
+  it('should append to the body of the page, not to the one of a foreignObject', function() {
+    var foreignObject = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
+    foreignObject.appendChild(document.createElementNS('http://www.w3.org/1999/xhtml', 'body'));
+    element = angular.element('<div><div uib-dropdown dropdown-append-to-body><a href uib-dropdown-toggle></a><ul uib-dropdown-menu id="dropdown-menu"><li>Hello</li></ul></div></div>').append(foreignObject);
+    $document.find('body').append(element);
+    $compile(element)($rootScope);
+    clickDropdownToggle();
+
+    expect($document.find('[id=dropdown-menu]').length).toBe(1);
+    expect($document.find('#dropdown-menu').parent()[0]).toBe(document.body);
+    clickDropdownToggle();
+  });
+
   // issue #5942
   describe('using dropdown-append-to-body with dropdown-menu-right class', function() {
     function dropdown() {

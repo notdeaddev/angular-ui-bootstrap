@@ -191,6 +191,20 @@ describe('tabs', function() {
     });
   });
 
+  it('should work when only some of the tabs have an index', inject(function($compile, $rootScope) {
+    scope = $rootScope.$new();
+    elm = $compile('<uib-tabset active="active"><uib-tab heading="A">a</uib-tab><uib-tab index="\'foo\'" heading="Foo">foo</uib-tab>' +
+      '<uib-tab heading="B">b</uib-tab><uib-tab heading="C">c</uib-tab></uib-tabset>')(scope);
+    scope.$apply();
+
+    titles().find('> a').eq(2).click();
+    expect(titles().filter('.active').text().trim()).toBe('B');
+    expect(contents().filter('.active').text().trim()).toBe('b');
+    scope.$apply('active = "foo"');
+    expect(titles().filter('.active').text().trim()).toBe('Foo');
+    expect(contents().filter('.active').text().trim()).toBe('foo');
+  }));
+
   describe('without active binding and index attributes', function() {
     beforeEach(inject(function($compile, $rootScope) {
       scope = $rootScope.$new();

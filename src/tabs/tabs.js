@@ -175,11 +175,13 @@ angular.module('ui.bootstrap.tabs', [])
       }
 
       if (angular.isUndefined(attrs.index)) {
-        if (tabsetCtrl.tabs && tabsetCtrl.tabs.length) {
-          scope.index = Math.max.apply(null, tabsetCtrl.tabs.map(function(t) { return t.index; })) + 1;
-        } else {
-          scope.index = 0;
-        }
+        var maxIndex = -1;
+        angular.forEach(tabsetCtrl.tabs, function(t) {
+          if (!isNaN(t.index)) { // it can be a string
+            maxIndex = Math.max(maxIndex, t.index);
+          }
+        });
+        scope.index = maxIndex + 1;
       }
 
       if (angular.isUndefined(attrs.classes)) {

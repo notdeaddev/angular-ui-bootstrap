@@ -793,7 +793,27 @@ angular.module('ui.bootstrap.modal', ['ui.bootstrap.multiMap', 'ui.bootstrap.sta
                     }, providedScope);
                   }
 
+                  var boundInstance = ctrlInstance;
                   ctrlInstance = ctrlInstantiate();
+
+                  // An ES6 class, or a function that returns an object, gives another instance: only add what it does not have
+                  if (boundInstance && ctrlInstance !== boundInstance && Object.isExtensible(ctrlInstance)) {
+                    var bindings = {
+                      $close: modalScope.$close,
+                      $dismiss: modalScope.$dismiss,
+                      $resolve: modalScope.$resolve
+                    };
+                    Object.keys(providedScope).forEach(function(key) {
+                      if (key.charAt(0) !== '$') { // not the internals of the scope
+                        bindings[key] = providedScope[key];
+                      }
+                    });
+                    Object.keys(bindings).forEach(function(key) {
+                      if (!(key in ctrlInstance)) {
+                        ctrlInstance[key] = bindings[key];
+                      }
+                    });
+                  }
 
                   if (angular.isFunction(ctrlInstance.$onInit)) {
                     ctrlInstance.$onInit();

@@ -1170,6 +1170,91 @@ describe('$uibModal', function() {
         expect($document).toHaveModalOpenWithContent('Content from ctrl true bar', 'div');
       });
 
+      it('should allow usage of bindToController with an ES6 class', function() {
+        var $scope = $rootScope.$new(true);
+        $scope.foo = 'bar';
+        $scope.own = 'scope';
+        open({
+          template: '<div>{{test.own}} {{test.closeDismissPresent()}} {{test.foo}}</div>',
+          controller: new Function('return class { ' +
+            'constructor() { this.own = "own"; } ' +
+            'closeDismissPresent() { return !!this.$close && !!this.$dismiss; } ' +
+          '}')(),
+          controllerAs: 'test',
+          bindToController: true,
+          scope: $scope
+        });
+        expect($document).toHaveModalOpenWithContent('own true bar', 'div');
+      });
+
+      describe('with bindToController and a controller that is another instance', function() {
+        function openWith(controller, $scope) {
+          open({
+            template: '<div>{{test.save()}}</div>',
+            controller: controller,
+            controllerAs: 'test',
+            bindToController: true,
+            resolve: {
+              item: function() {
+                return 'resolved';
+              }
+            },
+            scope: $scope
+          });
+          return $uibModalStack.getTop().value.modalScope.test;
+        }
+
+        it('should not hide the methods of an ES6 class', function() {
+          var $scope = $rootScope.$new(true);
+          $scope.save = function() {
+            return 'scope';
+          };
+          openWith(new Function('return class { save() { return "class"; } }')(), $scope);
+          expect($document).toHaveModalOpenWithContent('class', 'div');
+        });
+
+        it('should not add the internals of the scope', function() {
+          var $scope = $rootScope.$new();
+          $scope.foo = 'bar';
+          var ctrl = openWith(function() {
+            return {name: 'initial'};
+          }, $scope);
+          expect(Object.keys(ctrl).sort()).toEqual(['$close', '$dismiss', '$resolve', 'foo', 'name']);
+          expect(ctrl.$resolve).toEqual({item: 'resolved'});
+
+          var listener = jasmine.createSpy('listener');
+          $rootScope.$watch(function() {
+            return ctrl;
+          }, listener, true);
+          $rootScope.$digest();
+          ctrl.name = 'changed';
+          $rootScope.$digest();
+          expect(listener).toHaveBeenCalledTimes(2);
+        });
+
+        it('should support a frozen controller', function() {
+          openWith(function() {
+            return Object.freeze({
+              save: function() {
+                return 'frozen';
+              }
+            });
+          }, $rootScope.$new());
+          expect($document).toHaveModalOpenWithContent('frozen', 'div');
+        });
+
+        it('should close the right modal with the scope of another one', function() {
+          open({template: '<div>below</div>'});
+          var below = $uibModalStack.getTop();
+          var ctrl = openWith(function() {
+            return {};
+          }, below.value.modalScope);
+          expect(ctrl.$resolve).toEqual({item: 'resolved'});
+          ctrl.$close();
+          expect($uibModalStack.getTop()).toBe(below);
+        });
+      });
+
       it('should have $onInit called', function() {
         var $scope = $rootScope.$new(true);
         var $onInit = jasmine.createSpy('$onInit');

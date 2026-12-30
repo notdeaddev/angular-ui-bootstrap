@@ -1,0 +1,9 @@
+# The original code keeps its format, so that it is easy to compare with version 2.5.6
+src/
+template/
+index.js
+CHANGELOG.md
+
+build/
+dist/
+package-lock.json

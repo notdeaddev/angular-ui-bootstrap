@@ -1233,12 +1233,12 @@ describe('uib-dropdown', function() {
     clickDropdownToggle();
   });
 
-  describe('using dropdown-append-to with a container that is positioned', function() {
-    function open(menuClass) {
-      element = angular.element('<div style="position: relative; width: 300px; height: 200px; margin: 50px; border: 5px solid; overflow: auto"><div style="height: 900px; padding-top: 80px">' +
+  describe('using dropdown-append-to', function() {
+    function open(menuClass, position, parent) {
+      element = angular.element('<div style="position: ' + (position || 'relative') + '; width: 300px; height: 200px; margin: 50px; border: 5px solid; overflow: auto"><div style="height: 900px; padding-top: 80px">' +
         '<div style="display: inline-block; margin-left: 100px" uib-dropdown dropdown-append-to="container"><button uib-dropdown-toggle>Toggle menu</button>' +
         '<ul uib-dropdown-menu style="position: absolute; margin: 0" class="' + menuClass + '"><li>Hello</li></ul></div></div></div>');
-      $document.find('body').append(element);
+      (parent || $document.find('body')).append(element);
       $rootScope.container = element;
       $compile(element)($rootScope);
       element[0].scrollTop = 60;
@@ -1260,6 +1260,35 @@ describe('uib-dropdown', function() {
       var rects = open('dropdown-menu-right');
       expect(rects.menu.top).toBeCloseTo(rects.host.bottom, -0.5);
       expect(rects.menu.right).toBeCloseTo(rects.host.right, -0.5);
+    });
+
+    it('should align the menu when the container is not positioned', function() {
+      ['', 'dropdown-menu-right'].forEach(function(menuClass) {
+        var rects = open(menuClass, 'static');
+        expect(rects.menu.top).toBeCloseTo(rects.host.bottom, -0.5);
+        var side = menuClass ? 'right' : 'left';
+        expect(rects.menu[side]).toBeCloseTo(rects.host[side], -0.5);
+        element.remove();
+      });
+    });
+
+    // Other styles than the position have the same effect
+    ['transform: translateZ(0)', 'will-change: transform', 'filter: blur(0)'].forEach(function(style) {
+      it('should align the menu in a container, or in its parent, with ' + style, function() {
+        [style, ''].forEach(function(containerStyle) {
+          ['', 'dropdown-menu-right'].forEach(function(menuClass) {
+            var parent = angular.element('<div style="margin: 30px; width: 600px"></div>').appendTo('body');
+            if (!containerStyle) {
+              parent[0].style.cssText += style;
+            }
+            var rects = open(menuClass, 'static; ' + containerStyle, parent);
+            var side = menuClass ? 'right' : 'left';
+            expect(rects.menu.top).toBeCloseTo(rects.host.bottom, -0.5);
+            expect(rects.menu[side]).toBeCloseTo(rects.host[side], -0.5);
+            parent.remove();
+          });
+        });
+      });
     });
   });
 

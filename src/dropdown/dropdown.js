@@ -298,54 +298,37 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
         return;
       }
 
-      var pos = $position.positionElements($element, menu, 'bottom-left', true),
-        css,
-        rightalign;
+      var pos = $position.positionElements($element, menu, 'bottom-left', true);
+      menu.css('display', isOpen ? 'block' : 'none');
 
-      css = {
+      // The menu is relative to its closest ancestor with a position or a transform, inside of its border, and scrolls with it.
+      // offsetParent is this element, but it can also be a body that has neither of them.
+      var html = $document[0].documentElement;
+      var container = menu[0].offsetParent || html;
+      if (container === body[0]) {
+        var bodyStyle = window.getComputedStyle(container);
+        if (bodyStyle.position === 'static' && bodyStyle.transform === 'none') {
+          container = html;
+        }
+      }
+
+      if (container !== html) {
+        var offset = $position.offset(container);
+        pos.top -= offset.top + container.clientTop;
+        pos.left -= offset.left + container.clientLeft;
+        // In quirks mode, the scroll position of the body is the one of the window
+        if (container !== $document[0].scrollingElement) {
+          pos.top += container.scrollTop;
+          pos.left += container.scrollLeft;
+        }
+      }
+
+      var rightalign = menu.hasClass('dropdown-menu-right');
+      menu.css({
         top: pos.top + 'px',
-        display: isOpen ? 'block' : 'none'
-      };
-
-      rightalign = menu.hasClass('dropdown-menu-right');
-      if (!rightalign) {
-        css.left = pos.left + 'px';
-        css.right = 'auto';
-      } else {
-        css.left = 'auto';
-        css.right = $document[0].documentElement.clientWidth -
-          (pos.left + $element.prop('offsetWidth')) + 'px';
-      }
-
-      // Need to adjust our positioning to be relative to the appendTo container
-      // if it's not the body element, or if the body is positioned
-      if (appendTo[0] !== body[0] || window.getComputedStyle(body[0]).position !== 'static') {
-        var appendOffset = $position.offset(appendTo);
-        var appendWidth = window.innerWidth;
-
-        // The menu is relative to the inside of the border of a positioned container, and scrolls with it
-        if (window.getComputedStyle(appendTo[0]).position !== 'static') {
-          appendOffset.top += appendTo[0].clientTop;
-          appendOffset.left += appendTo[0].clientLeft;
-          // In quirks mode, the scroll position of the body is the one of the window
-          if (appendTo[0] !== $document[0].scrollingElement) {
-            appendOffset.top -= appendTo[0].scrollTop;
-            appendOffset.left -= appendTo[0].scrollLeft;
-          }
-          appendWidth = appendTo[0].clientWidth;
-        }
-
-        css.top = pos.top - appendOffset.top + 'px';
-
-        if (!rightalign) {
-          css.left = pos.left - appendOffset.left + 'px';
-        } else {
-          css.right = appendWidth -
-            (pos.left - appendOffset.left + $element.prop('offsetWidth')) + 'px';
-        }
-      }
-
-      menu.css(css);
+        left: rightalign ? 'auto' : pos.left + 'px',
+        right: rightalign ? container.clientWidth - (pos.left + $element.prop('offsetWidth')) + 'px' : 'auto'
+      });
     }
 
     positionMenu();

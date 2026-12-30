@@ -13,6 +13,11 @@ angular.module('ui.bootstrap.dateparser', [])
     this.parsers = {};
     this.formatters = {};
 
+    // Some locales do not have these names. AngularJS uses the same replacements.
+    var standaloneMonths = $locale.DATETIME_FORMATS.STANDALONEMONTH || $locale.DATETIME_FORMATS.MONTH;
+    var eras = $locale.DATETIME_FORMATS.ERAS || ['BC', 'AD'];
+    var eraNames = $locale.DATETIME_FORMATS.ERANAMES || eras;
+
     formatCodeToRegex = [
       {
         key: 'yyyy',
@@ -178,7 +183,9 @@ angular.module('ui.bootstrap.dateparser', [])
             this.hours = 0;
           }
 
-          if (value === 'PM') {
+          // The hours are already right with a 24-hour code
+          // 'PM' is for the applications that call this parser with it, in any language
+          if ((value === 'PM' || value === $locale.DATETIME_FORMATS.AMPMS[1]) && this.hours < 12) {
             this.hours += 12;
           }
         },
@@ -211,22 +218,22 @@ angular.module('ui.bootstrap.dateparser', [])
       },
       {
         key: 'GGGG',
-        regex: $locale.DATETIME_FORMATS.ERANAMES.join('|').replace(/\s/g, '\\s'),
+        regex: eraNames.join('|').replace(/\s/g, '\\s'),
         formatter: function(date) { return dateFilter(date, 'GGGG'); }
       },
       {
         key: 'GGG',
-        regex: $locale.DATETIME_FORMATS.ERAS.join('|'),
+        regex: eras.join('|'),
         formatter: function(date) { return dateFilter(date, 'GGG'); }
       },
       {
         key: 'GG',
-        regex: $locale.DATETIME_FORMATS.ERAS.join('|'),
+        regex: eras.join('|'),
         formatter: function(date) { return dateFilter(date, 'GG'); }
       },
       {
         key: 'G',
-        regex: $locale.DATETIME_FORMATS.ERAS.join('|'),
+        regex: eras.join('|'),
         formatter: function(date) { return dateFilter(date, 'G'); }
       }
     ];
@@ -234,8 +241,8 @@ angular.module('ui.bootstrap.dateparser', [])
     if (angular.version.major >= 1 && angular.version.minor > 4) {
       formatCodeToRegex.push({
         key: 'LLLL',
-        regex: $locale.DATETIME_FORMATS.STANDALONEMONTH.join('|'),
-        apply: function(value) { this.month = $locale.DATETIME_FORMATS.STANDALONEMONTH.indexOf(value); },
+        regex: standaloneMonths.join('|'),
+        apply: function(value) { this.month = standaloneMonths.indexOf(value); },
         formatter: function(date) { return dateFilter(date, 'LLLL'); }
       });
     }
@@ -257,6 +264,7 @@ angular.module('ui.bootstrap.dateparser', [])
     if (f && angular.isFunction(parser)) {
       this.parsers = {};
       f.apply = parser;
+      f.overridden = true;
     }
   }.bind(this);
 
@@ -310,6 +318,7 @@ angular.module('ui.bootstrap.dateparser', [])
           index: index,
           key: data.key,
           apply: data.apply,
+          overridden: data.overridden,
           matcher: data.regex
         });
       }
@@ -317,8 +326,33 @@ angular.module('ui.bootstrap.dateparser', [])
 
     return {
       regex: new RegExp('^' + regex.join('') + '$'),
-      map: orderByFilter(map, 'index')
+      map: orderParsers(orderByFilter(map, 'index'))
     };
+  }
+
+  // In the order of the format, except that AM and PM apply to the hours: after them, and before the time zone changes them
+  function orderParsers(map) {
+    var hours, meridian;
+    map.forEach(function(mapper, i) {
+      mapper.group = i + 1;
+      if (/^h/i.test(mapper.key)) {
+        hours = mapper.index;
+      } else if (mapper.key === 'a' && !mapper.overridden) {
+        meridian = mapper.index;
+      }
+    });
+
+    return orderByFilter(map, function(mapper) {
+      if (mapper.key === 'a' && hours > meridian) {
+        return hours + 0.5;
+      }
+
+      if (mapper.key === 'Z' && meridian > mapper.index && !(hours > mapper.index)) {
+        return meridian + 0.5;
+      }
+
+      return mapper.index;
+    });
   }
 
   function createFormatter(format) {
@@ -328,7 +362,9 @@ angular.module('ui.bootstrap.dateparser', [])
     while (i < format.length) {
       if (angular.isNumber(literalIdx)) {
         if (format.charAt(i) === '\'') {
-          if (i + 1 >= format.length || format.charAt(i + 1) !== '\'') {
+          if (format.charAt(i + 1) === '\'' && format.indexOf('\'', i + 2) > -1) { // escaped single quote
+            i++;
+          } else if (i + 1 >= format.length || format.charAt(i + 1) !== '\'') {
             formatters.push(constructLiteralFormatter(format, literalIdx, i));
             literalIdx = null;
           }
@@ -361,7 +397,7 @@ angular.module('ui.bootstrap.dateparser', [])
 
   function constructLiteralFormatter(format, literalIdx, endIdx) {
     return function() {
-      return format.substr(literalIdx + 1, endIdx - literalIdx - 1);
+      return format.substr(literalIdx + 1, endIdx - literalIdx - 1).replace(/''/g, '\'');
     };
   }
 
@@ -447,14 +483,21 @@ angular.module('ui.bootstrap.dateparser', [])
         fields = { year: 1900, month: 0, date: 1, hours: 0, minutes: 0, seconds: 0, milliseconds: 0 };
       }
 
-      for (var i = 1, n = results.length; i < n; i++) {
-        var mapper = map[i - 1];
+      for (var i = 0; i < map.length; i++) {
+        var mapper = map[i];
         if (mapper.matcher === 'Z') {
           tzOffset = true;
         }
 
         if (mapper.apply) {
-          mapper.apply.call(fields, results[i]);
+          mapper.apply.call(fields, results[mapper.group]);
+        }
+      }
+
+      // The day of the base date may not exist in the month of the input, when the format has no day
+      if (!map.some(function(mapper) { return mapper.key.charAt(0) === 'd'; })) {
+        while (fields.date > 28 && !isValid(fields.year, fields.month, fields.date)) {
+          fields.date--;
         }
       }
 

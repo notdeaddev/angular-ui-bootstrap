@@ -27,7 +27,7 @@ function($scope, $element, $attrs, $compile, $log, $parse, $window, $document, $
   var isHtml5DateInput = false;
   var dateFormat, closeOnDateSelection, appendToBody, onOpenFocus,
     datepickerPopupTemplateUrl, datepickerTemplateUrl, popupEl, datepickerEl, scrollParentEl,
-    ngModel, ngModelOptions, $popup, altInputFormats, watchListeners = [];
+    ngModel, ngModelOptions, $popup, altInputFormats, openTimeout, watchListeners = [];
 
   this.init = function(_ngModel_) {
     ngModel = _ngModel_;
@@ -87,6 +87,7 @@ function($scope, $element, $attrs, $compile, $log, $parse, $window, $document, $
     popupEl.attr({
       'uib-datepicker-popup-wrap': '',
       'ng-model': 'date',
+      'ng-model-options': '{}', // not those of the ancestors, which only apply to the input
       'ng-change': 'dateSelection(date)',
       'template-url': datepickerPopupTemplateUrl
     });
@@ -136,10 +137,12 @@ function($scope, $element, $attrs, $compile, $log, $parse, $window, $document, $
 
     // Detect changes in the view from the text box
     ngModel.$viewChangeListeners.push(function() {
+      $scope.date = parseDateString(ngModel.$viewValue);
+
       // The browser can omit the seconds of a datetime-local input, so only AngularJS can parse it
-      $scope.date = isHtml5DateInput ?
-        dateParser.fromTimezone(ngModel.$modelValue, ngModelOptions.getOption('timezone')) :
-        parseDateString(ngModel.$viewValue);
+      if (isHtml5DateInput && !$scope.date && angular.isDate(ngModel.$modelValue)) {
+        $scope.date = dateParser.fromTimezone(ngModel.$modelValue, ngModelOptions.getOption('timezone'));
+      }
     });
 
     $element.on('keydown', inputKeydownBind);
@@ -149,7 +152,7 @@ function($scope, $element, $attrs, $compile, $log, $parse, $window, $document, $
     popupEl.remove();
 
     if (appendToBody) {
-      $document.find('body').append($popup);
+      $document.find('body').eq(0).append($popup); // <foreignObject> can have a body too
     } else {
       $element.after($popup);
     }
@@ -163,6 +166,7 @@ function($scope, $element, $attrs, $compile, $log, $parse, $window, $document, $
         }
       }
 
+      $timeout.cancel(openTimeout);
       $popup.remove();
       $element.off('keydown', inputKeydownBind);
       $document.off('click', documentClickBind);
@@ -265,7 +269,7 @@ function($scope, $element, $attrs, $compile, $log, $parse, $window, $document, $
   $scope.$watch('isOpen', function(value) {
     if (value) {
       if (!$scope.disabled) {
-        $timeout(function() {
+        openTimeout = $timeout(function() {
           positionPopup();
 
           if (onOpenFocus) {
@@ -290,6 +294,7 @@ function($scope, $element, $attrs, $compile, $log, $parse, $window, $document, $
         $scope.isOpen = false;
       }
     } else {
+      $timeout.cancel(openTimeout);
       $document.off('click', documentClickBind);
       if (scrollParentEl) {
         scrollParentEl.off('scroll', positionPopup);

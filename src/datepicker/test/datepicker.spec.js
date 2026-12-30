@@ -360,6 +360,22 @@ describe('datepicker', function() {
       expect(element.html()).toBe('<div class="ng-binding">baz</div>');
     });
 
+    it('shows the selected date of each datepicker of a list', function() {
+      $rootScope.items = [{date: new Date('September 10, 2010')}, {date: new Date('September 20, 2010')}];
+      element = $compile('<div><div ng-repeat="item in items"><div uib-datepicker ng-model="item.date"></div></div></div>')($rootScope);
+      $rootScope.$digest();
+      expect(element.find('.btn-info').text()).toBe('1020');
+
+      $rootScope.items[1].date = new Date('September 21, 2010');
+      $rootScope.$digest();
+      expect(element.find('.btn-info').text()).toBe('1021');
+
+      $rootScope.items.shift();
+      $rootScope.items[0].date = new Date('September 22, 2010');
+      $rootScope.$digest();
+      expect(element.find('.btn-info').text()).toBe('22');
+    });
+
     describe('basic functionality', function() {
       beforeEach(function() {
         element = $compile('<div uib-datepicker ng-model="date"></div>')($rootScope);
@@ -864,6 +880,67 @@ describe('datepicker', function() {
             expect(getActiveLabel()).toBe('30');
             expect(getTitle()).toBe('August 2010');
             expect($rootScope.date).toEqual(new Date('September 30, 2010 15:30:00'));
+          });
+        });
+
+        describe('focus', function() {
+          beforeEach(function() {
+            element.appendTo(document.body);
+          });
+
+          afterEach(function() {
+            element.remove();
+          });
+
+          it('stays in the datepicker when the mode changes', function() {
+            element.find('.uib-daypicker').focus();
+            triggerKeyDown(element, 'up', true);
+            expect(element.find('.uib-monthpicker')).toHaveFocus();
+            triggerKeyDown(element, 'up', true);
+            expect(element.find('.uib-yearpicker')).toHaveFocus();
+            triggerKeyDown(element, 'enter');
+            expect(element.find('.uib-monthpicker')).toHaveFocus();
+            triggerKeyDown(element, 'down', true);
+            expect(element.find('.uib-daypicker')).toHaveFocus();
+          });
+
+          it('does not move to the datepicker when it is elsewhere', function() {
+            clickTitleButton();
+            expect(element.find('.uib-monthpicker').length).toBe(1);
+            expect(document.activeElement).toBe(document.body);
+          });
+        });
+
+        describe('at the end of a month', function() {
+          function setDate(date) {
+            $rootScope.date = new Date(date);
+            $rootScope.$digest();
+          }
+
+          it('will not skip a shorter month', function() {
+            setDate('January 31, 2015');
+            triggerKeyDown(element, 'up', true);
+            triggerKeyDown(element, 'right');
+            expect(getActiveLabel()).toBe('February');
+            triggerKeyDown(element, 'enter');
+            expect(getActiveLabel()).toBe('28');
+            expect(getTitle()).toBe('February 2015');
+          });
+
+          it('will stay in February when the year changes', function() {
+            setDate('February 29, 2016');
+            triggerKeyDown(element, 'up', true);
+            triggerKeyDown(element, 'pagedown');
+            expect(getActiveLabel()).toBe('February');
+            expect(getTitle()).toBe('2017');
+
+            setDate('February 28, 2016');
+            setDate('February 29, 2016');
+            triggerKeyDown(element, 'up', true);
+            triggerKeyDown(element, 'left');
+            triggerKeyDown(element, 'enter');
+            expect(getActiveLabel()).toBe('February');
+            expect(getTitle()).toBe('2015');
           });
         });
 
@@ -1551,6 +1628,12 @@ describe('datepicker', function() {
       it('shows the correct title', function() {
         expect(getTitle()).toBe('November 1980');
       });
+
+      it('does not alter the option when the user navigates', function() {
+        clickNextButton();
+        expect(getTitle()).toBe('December 1980');
+        expect($rootScope.options.initDate).toEqual(new Date('November 9, 1980'));
+      });
     });
 
     describe('`datepicker-mode`', function() {
@@ -1680,6 +1763,15 @@ describe('datepicker', function() {
     describe('thursdays determine week count', function() {
       beforeEach(inject(function() {
         $rootScope.date = new Date('June 07, 2014');
+      }));
+
+      it('with a locale that has no first day of the week', inject(function($locale) {
+        delete $locale.DATETIME_FORMATS.FIRSTDAYOFWEEK;
+        element = $compile('<div uib-datepicker ng-model="date"></div>')($rootScope);
+        $rootScope.$digest();
+
+        expect(getLabels(true)[0]).toBe('Sun');
+        expect(getWeeks()).toEqual(['23', '24', '25', '26', '27', '28']);
       }));
 
       it('with the default starting day (sunday)', function() {

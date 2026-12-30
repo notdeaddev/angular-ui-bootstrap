@@ -12,9 +12,7 @@ function ($animate) {
   return {
     restrict: 'A',
     compile: function(tElement, tAttrs) {
-      var linkedScopes = [];
-      var instances = [];
-      var expToData = {};
+      var groups = {};
       var onExpMatches = tAttrs.uibIsClass.match(ON_REGEXP);
       var onExp = onExpMatches[2];
       var expsStr = onExpMatches[1];
@@ -23,20 +21,36 @@ function ($animate) {
       return linkFn;
 
       function linkFn(scope, element, attrs) {
-        linkedScopes.push(scope);
-        instances.push({
+        // The same template can be linked in several isolate scopes, with a different active element in each one
+        var topScope = scope;
+        while (Object.getPrototypeOf(topScope).$id) {
+          topScope = Object.getPrototypeOf(topScope);
+        }
+        var groupId = topScope.$id;
+        var group = groups[groupId] = groups[groupId] || {linkedScopes: [], instances: [], expToData: {}};
+
+        group.linkedScopes.push(scope);
+        group.instances.push({
           scope: scope,
           element: element
         });
 
         exps.forEach(function(exp, k) {
-          addForExp(exp, scope);
+          addForExp(exp, scope, group);
         });
 
-        scope.$on('$destroy', removeScope);
+        // Not the target scope of the event, which can be an ancestor
+        scope.$on('$destroy', function() {
+          removeScope(scope, group);
+          if (!group.linkedScopes.length) {
+            delete groups[groupId];
+          }
+        });
       }
 
-      function addForExp(exp, scope) {
+      function addForExp(exp, scope, group) {
+        var instances = group.instances;
+        var expToData = group.expToData;
         var matches = exp.match(IS_REGEXP);
         var clazz = scope.$eval(matches[1]);
         var compareWithExp = matches[2];
@@ -72,21 +86,19 @@ function ($animate) {
         data.watchFn(scope.$eval(compareWithExp));
       }
 
-      function removeScope(e) {
-        var removedScope = e.targetScope;
+      function removeScope(removedScope, group) {
+        var linkedScopes = group.linkedScopes;
         var index = linkedScopes.indexOf(removedScope);
         linkedScopes.splice(index, 1);
-        instances.splice(index, 1);
+        group.instances.splice(index, 1);
         if (linkedScopes.length) {
           var newWatchScope = linkedScopes[0];
-          angular.forEach(expToData, function(data) {
+          angular.forEach(group.expToData, function(data) {
             if (data.scope === removedScope) {
               data.watcher = newWatchScope.$watch(data.compareWithExp, data.watchFn);
               data.scope = newWatchScope;
             }
           });
-        } else {
-          expToData = {};
         }
       }
     }

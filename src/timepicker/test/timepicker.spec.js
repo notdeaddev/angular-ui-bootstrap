@@ -1367,6 +1367,26 @@ describe('timepicker directive', function() {
     });
   });
 
+  it('should not look invalid after the inputs are cleared', function() {
+    element.find('input').slice(0, 2).each(function() {
+      angular.element(this).val('').trigger('input');
+    });
+    expect(element.find('.has-error').length).toBe(2);
+
+    element.find('input').eq(1).triggerHandler('blur');
+    expect(element.hasClass('ng-invalid-time')).toBe(false);
+    expect(element.find('.has-error').length).toBe(0);
+  });
+
+  it('should pad the value when it loses the focus during a digest', function() {
+    var hoursInput = element.find('input').eq(0);
+    hoursInput.val('5').trigger('input');
+    $rootScope.$apply(function() {
+      hoursInput.triggerHandler('blur');
+    });
+    expect(hoursInput.val()).toBe('05');
+  });
+
   describe('when model is not a Date', function() {
     beforeEach(inject(function() {
       element = $compile('<div uib-timepicker ng-model="time"></div>')($rootScope);
@@ -2052,6 +2072,18 @@ describe('timepicker directive', function() {
       doClick(button);
       expect(getTimeState(false, true)).toEqual(['02', '40', 'AM']);
       expect(getModelState(true)).toEqual([2, 40]);
+    });
+
+    it('should have no limit when min and max are null', function() {
+      element = $compile('<div uib-timepicker ng-model="time" min="min" max="max"></div>')($rootScope);
+      $rootScope.min = null;
+      $rootScope.max = null;
+      $rootScope.$digest();
+
+      expect(element.find('input').eq(0).prop('disabled')).toBe(false);
+      doClick(getHoursButton(true));
+      expect(getModelState(true)).toEqual([15, 40]);
+      expect(element.hasClass('ng-invalid-time')).toBe(false);
     });
 
     it('should change meridian when it would not result in a time later than max', function() {

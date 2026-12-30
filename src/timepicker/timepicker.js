@@ -14,7 +14,7 @@ angular.module('ui.bootstrap.timepicker', [])
   templateUrl: 'uib/template/timepicker/timepicker.html'
 })
 
-.controller('UibTimepickerController', ['$scope', '$element', '$attrs', '$parse', '$log', '$locale', 'uibTimepickerConfig', function($scope, $element, $attrs, $parse, $log, $locale, timepickerConfig) {
+.controller('UibTimepickerController', ['$scope', '$element', '$attrs', '$parse', '$log', '$locale', 'uibTimepickerConfig', '$rootScope', function($scope, $element, $attrs, $parse, $log, $locale, timepickerConfig, $rootScope) {
   var hoursModelCtrl, minutesModelCtrl, secondsModelCtrl;
   var selected = new Date(),
     watchers = [],
@@ -73,13 +73,13 @@ angular.module('ui.bootstrap.timepicker', [])
   var min;
   watchers.push($scope.$parent.$watch($parse($attrs.min), function(value) {
     var dt = new Date(value);
-    min = isNaN(dt) ? undefined : dt;
+    min = value === null || isNaN(dt) ? undefined : dt;
   }));
 
   var max;
   watchers.push($scope.$parent.$watch($parse($attrs.max), function(value) {
     var dt = new Date(value);
-    max = isNaN(dt) ? undefined : dt;
+    max = value === null || isNaN(dt) ? undefined : dt;
   }));
 
   var disabled = false;
@@ -127,10 +127,10 @@ angular.module('ui.bootstrap.timepicker', [])
 
   $scope.noToggleMeridian = function() {
     if (selected.getHours() < 12) {
-      return disabled || addMinutes(selected, 12 * 60) > max;
+      return disabled || withOtherMeridian(selected) > max;
     }
 
-    return disabled || addMinutes(selected, -12 * 60) < min;
+    return disabled || withOtherMeridian(selected) < min;
   };
 
   var secondStep = timepickerConfig.secondStep;
@@ -339,16 +339,25 @@ angular.module('ui.bootstrap.timepicker', [])
       }
     };
 
-    hoursInputEl.on('blur', function(e) {
+    // Runs the listener in a digest: the current one if a focus() of the application causes the event
+    var onBlur = function(inputEl, listener) {
+      inputEl.on('blur', function() {
+        if ($rootScope.$$phase) {
+          $scope.$evalAsync(listener);
+        } else {
+          $scope.$apply(listener);
+        }
+      });
+    };
+
+    onBlur(hoursInputEl, function() {
       ngModelCtrl.$setTouched();
       if (modelIsEmpty()) {
         makeValid();
       } else if ($scope.hours === null || $scope.hours === '') {
         invalidate(true);
       } else if (!$scope.invalidHours && $scope.hours < 10) {
-        $scope.$apply(function() {
-          $scope.hours = pad($scope.hours, !padHours);
-        });
+        $scope.hours = pad($scope.hours, !padHours);
       }
     });
 
@@ -371,16 +380,14 @@ angular.module('ui.bootstrap.timepicker', [])
       }
     };
 
-    minutesInputEl.on('blur', function(e) {
+    onBlur(minutesInputEl, function() {
       ngModelCtrl.$setTouched();
       if (modelIsEmpty()) {
         makeValid();
       } else if ($scope.minutes === null) {
         invalidate(undefined, true);
       } else if (!$scope.invalidMinutes && $scope.minutes < 10) {
-        $scope.$apply(function() {
-          $scope.minutes = pad($scope.minutes);
-        });
+        $scope.minutes = pad($scope.minutes);
       }
     });
 
@@ -397,13 +404,11 @@ angular.module('ui.bootstrap.timepicker', [])
       }
     };
 
-    secondsInputEl.on('blur', function(e) {
+    onBlur(secondsInputEl, function() {
       if (modelIsEmpty()) {
         makeValid();
       } else if (!$scope.invalidSeconds && $scope.seconds < 10) {
-        $scope.$apply( function() {
-          $scope.seconds = pad($scope.seconds);
-        });
+        $scope.seconds = pad($scope.seconds);
       }
     });
 
@@ -496,8 +501,19 @@ angular.module('ui.bootstrap.timepicker', [])
 
   function addSeconds(date, seconds) {
     var dt = new Date(date.getTime() + seconds * 1000);
+    if (dt.toDateString() === date.toDateString()) {
+      return dt; // setHours() would always choose the first of the two hours when daylight saving time ends
+    }
+
     var newDate = new Date(date);
     newDate.setHours(dt.getHours(), dt.getMinutes(), dt.getSeconds());
+    return newDate;
+  }
+
+  // Not 12 hours more or less, because some days have 23 or 25 hours
+  function withOtherMeridian(date) {
+    var newDate = new Date(date);
+    newDate.setHours((date.getHours() + 12) % 24);
     return newDate;
   }
 
@@ -552,7 +568,8 @@ angular.module('ui.bootstrap.timepicker', [])
 
     if (!$scope.noToggleMeridian()) {
       if (angular.isDefined(minutes) && angular.isDefined(hours)) {
-        addSecondsToSelected(12 * 60 * (selected.getHours() < 12 ? 60 : -60));
+        selected = withOtherMeridian(selected);
+        refresh();
       } else {
         $scope.meridian = $scope.meridian === meridians[0] ? meridians[1] : meridians[0];
       }

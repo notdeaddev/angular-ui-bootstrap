@@ -485,9 +485,31 @@ describe('datepicker popup', function() {
         expect(selectedElementIndex()).toEqual(2);
       });
 
-      function setupInputWithType(type) {
+      angular.forEach(['{}', '{timezone: \'UTC\'}'], function(options) {
+        it('follows the input when a parser returns a string, with the options ' + options, inject(function(dateFilter) {
+          setupInputWithType('date', 'ng-model-options="' + options + '"');
+          inputEl.controller('ngModel').$parsers.push(function(date) { return dateFilter(date, 'yyyy-MM-dd', 'UTC'); });
+          changeInputValueTo(inputEl, '1980-03-05');
+
+          expect($rootScope.date).toEqual(jasmine.any(String));
+          expect(inputEl.isolateScope().date).toEqual(jasmine.any(Date));
+          expect(getTitle()).toBe('March 1980');
+          expect(selectedElementIndex()).toBe(10);
+        }));
+      });
+
+      it('follows the input when the date is before the minimum', function() {
+        setupInputWithType('date', 'min="2010-09-05"');
+        changeInputValueTo(inputEl, '1980-03-05');
+
+        expect($rootScope.date).toBeUndefined();
+        expect(getTitle()).toBe('March 1980');
+        expect(selectedElementIndex()).toBe(10);
+      });
+
+      function setupInputWithType(type, attributes) {
         var wrapElement = $compile('<div><input type="' +
-          type + '" ng-model="date" uib-datepicker-popup is-open="isopen"><div>')($rootScope);
+          type + '" ng-model="date" uib-datepicker-popup is-open="isopen" ' + (attributes || '') + '><div>')($rootScope);
         $rootScope.$digest();
         assignElements(wrapElement);
       }
@@ -1377,6 +1399,31 @@ describe('datepicker popup', function() {
     });
   });
 
+  it('should not listen to the document after the scope is destroyed', inject(function($document, $timeout) {
+    var isolatedScope = $rootScope.$new();
+    $compile('<div><input uib-datepicker-popup ng-model="date" is-open="true"></div>')(isolatedScope);
+    isolatedScope.$digest();
+    isolatedScope.$destroy();
+    spyOn($document, 'on');
+    $timeout(angular.noop); // so that there is something to flush
+    $timeout.flush();
+    expect($document.on).not.toHaveBeenCalled();
+  }));
+
+  it('should not listen to the document after it is closed while opening', inject(function($document, $timeout, $window) {
+    $rootScope.isopen = true;
+    $compile('<div><input uib-datepicker-popup ng-model="date" is-open="isopen"></div>')($rootScope);
+    $rootScope.$digest();
+    $rootScope.isopen = false;
+    $rootScope.$digest();
+    spyOn($document, 'on');
+    spyOn($window, 'addEventListener');
+    $timeout(angular.noop); // so that there is something to flush
+    $timeout.flush();
+    expect($document.on).not.toHaveBeenCalled();
+    expect($window.addEventListener).not.toHaveBeenCalled();
+  }));
+
   describe('with an append-to-body attribute', function() {
     beforeEach(function() {
       $rootScope.date = new Date();
@@ -1397,6 +1444,22 @@ describe('datepicker popup', function() {
 
       expect($body.children().length).toEqual(bodyLength + 1);
       expect(elm.children().length).toEqual(1);
+    });
+
+    it('should append to the body of the page, not to the one of a foreignObject', function() {
+      var foreignObject = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
+      var innerBody = document.createElementNS('http://www.w3.org/1999/xhtml', 'body');
+      foreignObject.appendChild(innerBody);
+      var elm = angular.element(
+        '<div><input uib-datepicker-popup ng-model="date" datepicker-append-to-body="true" is-open="true" /></div>'
+      ).append(foreignObject);
+      $document.find('body').append(elm);
+      $compile(elm)($rootScope);
+      $rootScope.$digest();
+
+      expect(innerBody.children.length).toBe(0);
+      expect($document.find('[uib-datepicker-popup-wrap]').length).toBe(1);
+      expect($document.find('[uib-datepicker-popup-wrap]').parent()[0]).toBe(document.body);
     });
 
     it('should be removed on scope destroy', function() {
@@ -1607,6 +1670,35 @@ describe('datepicker popup', function() {
   });
 
   describe('ng-model-options', function() {
+    describe('of an ancestor', function() {
+      function compile(options) {
+        $rootScope.isopen = true;
+        $rootScope.modelOptions = options;
+        var wrapper = $compile('<div ng-model-options="modelOptions"><input ng-model="date" uib-datepicker-popup="MM/dd/yyyy" is-open="isopen"></div>')($rootScope);
+        $rootScope.$digest();
+        assignElements(wrapper);
+      }
+
+      it('applies the timezone only once', function() {
+        $rootScope.date = new Date('2010-09-30T00:00:00.000Z');
+        compile({timezone: 'UTC'});
+
+        expect(inputEl.val()).toBe('09/30/2010');
+        expectSelectedElement(32);
+
+        clickOption(17);
+        expect(inputEl.val()).toBe('09/15/2010');
+        expect($rootScope.date).toEqual(new Date('2010-09-15T00:00:00.000Z'));
+      });
+
+      it('does not delay the selection in the calendar', function() {
+        compile({updateOn: 'blur'});
+        clickOption(17);
+        expect(inputEl.val()).toBe('09/15/2010');
+        expect($rootScope.isopen).toBe(false);
+      });
+    });
+
     describe('timezone', function() {
       var inputEl, dropdownEl, $document, $sniffer, $timeout;
 

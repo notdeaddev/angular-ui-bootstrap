@@ -29,7 +29,8 @@ angular.module('ui.bootstrap.datepicker', ['ui.bootstrap.dateparser', 'ui.bootst
   var self = this,
       ngModelCtrl = { $setViewValue: angular.noop }, // nullModelCtrl;
       ngModelOptions = {},
-      watchListeners = [];
+      watchListeners = [],
+      replacedElement;
 
   $element.addClass('uib-datepicker');
   $attrs.$set('role', 'application');
@@ -95,7 +96,7 @@ angular.module('ui.bootstrap.datepicker', ['ui.bootstrap.dateparser', 'ui.bootst
         } else if (angular.isNumber(datepickerConfig.startingDay)) {
           self.startingDay = datepickerConfig.startingDay;
         } else {
-          self.startingDay = ($locale.DATETIME_FORMATS.FIRSTDAYOFWEEK + 8) % 7;
+          self.startingDay = ($locale.DATETIME_FORMATS.FIRSTDAYOFWEEK + 8) % 7 || 0; // Some locales do not have it
         }
 
         break;
@@ -167,7 +168,8 @@ angular.module('ui.bootstrap.datepicker', ['ui.bootstrap.dateparser', 'ui.bootst
       self.activeDate = dateParser.fromTimezone($scope.datepickerOptions.initDate, ngModelOptions.getOption('timezone')) || new Date();
       $scope.$watch('datepickerOptions.initDate', function(initDate) {
         if (initDate && (ngModelCtrl.$isEmpty(ngModelCtrl.$modelValue) || ngModelCtrl.$invalid)) {
-          self.activeDate = dateParser.fromTimezone(initDate, ngModelOptions.getOption('timezone'));
+          // A copy, because the navigation changes the active date
+          self.activeDate = dateParser.fromTimezone(new Date(initDate), ngModelOptions.getOption('timezone'));
           self.refreshView();
         }
       });
@@ -201,6 +203,11 @@ angular.module('ui.bootstrap.datepicker', ['ui.bootstrap.dateparser', 'ui.bootst
 
   this.refreshView = function() {
     if (this.element) {
+      if (replacedElement && this.element !== replacedElement) {
+        replacedElement = null;
+        focusElement();
+      }
+
       $scope.selectedDt = null;
       this._refreshView();
       if ($scope.activeDt) {
@@ -348,6 +355,11 @@ angular.module('ui.bootstrap.datepicker', ['ui.bootstrap.dateparser', 'ui.bootst
   });
 
   function setMode(mode) {
+    // The view of the new mode replaces the element that has the focus
+    if (self.element && self.element[0].contains(self.element[0].ownerDocument.activeElement)) {
+      replacedElement = self.element;
+    }
+
     $scope.datepickerMode = mode;
     $scope.datepickerOptions.datepickerMode = mode;
   }
@@ -534,7 +546,9 @@ angular.module('ui.bootstrap.datepicker', ['ui.bootstrap.dateparser', 'ui.bootst
   };
 
   this.handleKeyDown = function(key, evt) {
-    var date = this.activeDate.getMonth();
+    var date = this.activeDate.getMonth(),
+        year = this.activeDate.getFullYear(),
+        day = this.activeDate.getDate();
 
     if (key === 'left') {
       date = date - 1;
@@ -545,14 +559,16 @@ angular.module('ui.bootstrap.datepicker', ['ui.bootstrap.dateparser', 'ui.bootst
     } else if (key === 'down') {
       date = date + this.monthColumns;
     } else if (key === 'pageup' || key === 'pagedown') {
-      var year = this.activeDate.getFullYear() + (key === 'pageup' ? - 1 : 1);
-      this.activeDate.setFullYear(year);
+      year += key === 'pageup' ? - 1 : 1;
     } else if (key === 'home') {
       date = 0;
     } else if (key === 'end') {
       date = 11;
     }
-    this.activeDate.setMonth(date);
+    this.activeDate.setFullYear(year, date);
+    if (this.activeDate.getDate() !== day) {
+      this.activeDate.setDate(0); // The month is too short: use its last day, not the next month
+    }
   };
 }])
 
@@ -591,7 +607,8 @@ angular.module('ui.bootstrap.datepicker', ['ui.bootstrap.dateparser', 'ui.bootst
   };
 
   this.handleKeyDown = function(key, evt) {
-    var date = this.activeDate.getFullYear();
+    var date = this.activeDate.getFullYear(),
+        day = this.activeDate.getDate();
 
     if (key === 'left') {
       date = date - 1;
@@ -609,6 +626,9 @@ angular.module('ui.bootstrap.datepicker', ['ui.bootstrap.dateparser', 'ui.bootst
       date = getStartingYear(this.activeDate.getFullYear()) + range - 1;
     }
     this.activeDate.setFullYear(date);
+    if (this.activeDate.getDate() !== day) {
+      this.activeDate.setDate(0); // February 28
+    }
   };
 }])
 

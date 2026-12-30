@@ -489,6 +489,10 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
     $document.on('click', dismissClickHandler);
 
     originalScope.$on('$destroy', function() {
+      //without this search, nothing else ends the loading of the request before it
+      if ($timeout.cancel(timeoutPromise)) {
+        isLoadingSetter(originalScope, false);
+      }
       $document.off('click', dismissClickHandler);
       if (appendToBody || appendTo) {
         $popup.remove();

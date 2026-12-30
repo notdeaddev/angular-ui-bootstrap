@@ -920,6 +920,52 @@ describe('typeahead tests', function() {
   });
 
   describe('non-regressions tests', function() {
+    it('should not search after it is destroyed', function() {
+      $scope.search = jasmine.createSpy('search').and.returnValue([]);
+      var element = prepareInputEl('<div><p ng-if="!hidden"><input ng-model="result" uib-typeahead="item for item in search($viewValue)" typeahead-wait-ms="100"></p></div>');
+      changeInputValueTo(element, 'b');
+
+      $scope.hidden = true;
+      $scope.$digest();
+      $timeout.verifyNoPendingTasks();
+      expect($scope.search).not.toHaveBeenCalled();
+    });
+
+    it('should end loading when it is destroyed', inject(function($q) {
+      var request;
+      $scope.vm = {};
+      $scope.search = jasmine.createSpy('search').and.callFake(function() {
+        request = $q.defer();
+        return request.promise;
+      });
+      var element = prepareInputEl('<div><p ng-if="!hidden"><input ng-model="vm.result" uib-typeahead="item for item in search()" typeahead-wait-ms="100" typeahead-loading="vm.loading"></p></div>');
+      changeInputValueTo(element, 'b');
+      $timeout.flush();
+      expect($scope.vm.loading).toBe(true);
+
+      // During the request: its answer ends the loading
+      $scope.hidden = true;
+      $scope.$digest();
+      expect($scope.vm.loading).toBe(true);
+      request.resolve(['bar']);
+      $scope.$digest();
+      expect($scope.vm.loading).toBe(false);
+
+      // During the wait time of the next search: its answer would be ignored
+      $scope.hidden = false;
+      $scope.$digest();
+      changeInputValueTo(element, 'f');
+      $timeout.flush();
+      changeInputValueTo(element, 'fo');
+      $scope.hidden = true;
+      $scope.$digest();
+      expect($scope.vm.loading).toBe(false);
+      request.resolve(['bar']);
+      $scope.$digest();
+      expect($scope.vm.loading).toBe(false);
+      expect($scope.search).toHaveBeenCalledTimes(2);
+    }));
+
     it('should select on each blur, also after a first selection', function() {
       var element = prepareInputEl('<div><input ng-model="result" uib-typeahead="item for item in source | filter:$viewValue" typeahead-select-on-blur="true"></div>');
       changeInputValueTo(element, 'ba');

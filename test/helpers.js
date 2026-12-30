@@ -1,10 +1,15 @@
+// The page of the specs scrolls because of the styles of Jasmine, which changes the results of $uibPosition
+Array.from(document.querySelectorAll('link[rel="stylesheet"]')).forEach(function (link) {
+  link.remove();
+});
+
 // jasmine matcher for expecting an element to have a css class
 // https://github.com/angular/angular.js/blob/master/test/matchers.js
-beforeEach(function() {
+beforeEach(function () {
   jasmine.addMatchers({
-    toHaveClass: function(util, customEqualityTesters) {
+    toHaveClass: function (util, customEqualityTesters) {
       return {
-        compare: function(actual, expected) {
+        compare: function (actual, expected) {
           var result = {
             pass: actual.hasClass(expected)
           };
@@ -17,11 +22,11 @@ beforeEach(function() {
 
           return result;
         }
-      }
+      };
     },
-    toBeHidden: function(util, customEqualityTesters) {
+    toBeHidden: function (util, customEqualityTesters) {
       return {
-        compare: function(actual) {
+        compare: function (actual) {
           var result = {
             pass: actual.hasClass('ng-hide') || actual.css('display') === 'none'
           };
@@ -34,11 +39,11 @@ beforeEach(function() {
 
           return result;
         }
-      }
+      };
     },
-    toHaveFocus: function(util, customEqualityTesters) {
+    toHaveFocus: function (util, customEqualityTesters) {
       return {
-        compare: function(actual) {
+        compare: function (actual) {
           var result = {
             pass: document.activeElement === actual[0]
           };
@@ -51,7 +56,7 @@ beforeEach(function() {
 
           return result;
         }
-      }
+      };
     }
   });
 });

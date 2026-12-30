@@ -347,6 +347,12 @@ describe('datepicker popup', function() {
       expect(inputEl.val()).toBe('pizza');
     });
 
+    it('reports an invalid input as the error `date`', function() {
+      changeInputValueTo(inputEl, 'pizza');
+
+      expect(Object.keys(inputEl.controller('ngModel').$error)).toEqual(['date']);
+    });
+
     it('unsets `ng-invalid` for valid input', function() {
       changeInputValueTo(inputEl, 'pizza');
       expect(inputEl).toHaveClass('ng-invalid-date');
@@ -441,9 +447,9 @@ describe('datepicker popup', function() {
 
       it('works as datetime-local', function() {
         setupInputWithType('datetime-local');
-        expect(inputEl.val()).toBe('2010-09-30T15:30:00.000');
+        expect(inputEl.val()).toBe('2010-09-30T15:30');
 
-        changeInputValueTo(inputEl, '1980-03-05T12:34:56.000');
+        changeInputValueTo(inputEl, '1980-03-05T12:34');
 
         expect($rootScope.date.getFullYear()).toEqual(1980);
         expect($rootScope.date.getMonth()).toEqual(2);

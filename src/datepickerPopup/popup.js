@@ -24,8 +24,7 @@ angular.module('ui.bootstrap.datepickerPopup', ['ui.bootstrap.datepicker', 'ui.b
 
 .controller('UibDatepickerPopupController', ['$scope', '$element', '$attrs', '$compile', '$log', '$parse', '$window', '$document', '$rootScope', '$uibPosition', 'dateFilter', 'uibDateParser', 'uibDatepickerPopupConfig', '$timeout', 'uibDatepickerConfig', '$datepickerPopupLiteralWarning',
 function($scope, $element, $attrs, $compile, $log, $parse, $window, $document, $rootScope, $position, dateFilter, dateParser, datepickerPopupConfig, $timeout, datepickerConfig, $datepickerPopupLiteralWarning) {
-  var cache = {},
-    isHtml5DateInput = false;
+  var isHtml5DateInput = false;
   var dateFormat, closeOnDateSelection, appendToBody, onOpenFocus,
     datepickerPopupTemplateUrl, datepickerTemplateUrl, popupEl, datepickerEl, scrollParentEl,
     ngModel, ngModelOptions, $popup, altInputFormats, watchListeners = [];
@@ -136,7 +135,10 @@ function($scope, $element, $attrs, $compile, $log, $parse, $window, $document, $
 
     // Detect changes in the view from the text box
     ngModel.$viewChangeListeners.push(function() {
-      $scope.date = parseDateString(ngModel.$viewValue);
+      // The browser can omit the seconds of a datetime-local input, so only AngularJS can parse it
+      $scope.date = isHtml5DateInput ?
+        dateParser.fromTimezone(ngModel.$modelValue, ngModelOptions.getOption('timezone')) :
+        parseDateString(ngModel.$viewValue);
     });
 
     $element.on('keydown', inputKeydownBind);
@@ -295,10 +297,6 @@ function($scope, $element, $attrs, $compile, $log, $parse, $window, $document, $
     }
   });
 
-  function cameltoDash(string) {
-    return string.replace(/([A-Z])/g, function($1) { return '-' + $1.toLowerCase(); });
-  }
-
   function parseDateString(viewValue) {
     var date = dateParser.parse(viewValue, dateFormat, $scope.date);
     if (isNaN(date)) {
@@ -333,6 +331,8 @@ function($scope, $element, $attrs, $compile, $log, $parse, $window, $document, $
       }
     }
 
+    // Since AngularJS 1.7, ngModel forgets the name before each parsing
+    ngModel.$$parserName = 'date';
     return ngModelOptions.getOption('allowInvalid') ? viewValue : undefined;
   }
 

@@ -541,7 +541,7 @@ describe('datepicker', function() {
             expect(angular.isDate($rootScope.date)).toBe(true);
           });
 
-          it('to a date that is invalid, it doesn\`t update', function() {
+          it('to a date that is invalid, it doesn`t update', function() {
             $rootScope.date = new Date('pizza');
             $rootScope.$digest();
             expect(getTitle()).toBe('September 2010');

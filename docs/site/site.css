@@ -1,0 +1,12 @@
+/* Bootstrap only does this for links with an href, but AngularJS would follow it */
+.nav,
+.pagination,
+.carousel,
+.panel-title a {
+  cursor: pointer;
+}
+
+/* Legend of the settings, in the documentation of the components */
+.badge {
+  font-weight: normal;
+}

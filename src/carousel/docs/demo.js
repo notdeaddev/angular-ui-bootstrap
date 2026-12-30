@@ -5,10 +5,15 @@ angular.module('ui.bootstrap.demo').controller('CarouselDemoCtrl', function ($sc
   var slides = $scope.slides = [];
   var currIndex = 0;
 
+  function image(color) {
+    return 'data:image/svg+xml,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300"><rect width="600" height="300" fill="' + color + '"/></svg>'
+    );
+  }
+
   $scope.addSlide = function() {
-    var newWidth = 600 + slides.length + 1;
     slides.push({
-      image: '//unsplash.it/' + newWidth + '/300',
+      image: image(['#5b7c99', '#997b5b', '#5b9968', '#7d5b99'][slides.length % 4]),
       text: ['Nice image','Awesome photograph','That is so cool','I love that'][slides.length % 4],
       id: currIndex++
     });

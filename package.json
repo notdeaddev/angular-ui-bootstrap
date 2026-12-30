@@ -1,61 +1,58 @@
 {
-  "author": "https://github.com/angular-ui/bootstrap/graphs/contributors",
-  "name": "angular-ui-bootstrap",
-  "version": "2.5.4",
-  "description": "Native AngularJS (Angular) directives for Bootstrap",
-  "homepage": "http://angular-ui.github.io/bootstrap/",
+  "name": "@notdeaddev/angular-ui-bootstrap",
+  "version": "2.6.0",
+  "description": "UI Bootstrap, not dead: a maintained community fork of the AngularJS components for Bootstrap",
+  "homepage": "https://github.com/notdeaddev/angular-ui-bootstrap",
+  "bugs": "https://github.com/notdeaddev/angular-ui-bootstrap/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/notdeaddev/angular-ui-bootstrap.git"
+  },
+  "license": "MIT",
   "keywords": [
     "angularjs",
     "angular",
     "bootstrap",
     "ui"
   ],
-  "dependencies": {},
-  "directories": {
-    "lib": "src/"
-  },
+  "main": "index.js",
   "files": [
     "index.js",
-    "dist/",
-    "src/",
-    "template/"
+    "dist",
+    "src",
+    "!src/*/docs",
+    "!src/*/test",
+    "template"
   ],
-  "main": "index.js",
   "scripts": {
-    "demo": "grunt after-test && static dist -a 0.0.0.0 -H '{\"Cache-Control\": \"no-cache, must-revalidate\"}'",
-    "test": "grunt"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/angular-ui/bootstrap.git"
+    "build": "node scripts/build.js",
+    "site": "npm run build && node scripts/build-site.js",
+    "lint": "eslint .",
+    "prettier": "prettier . --write",
+    "prettier:check": "prettier . --check",
+    "test": "npm run build && node scripts/test-unit.js",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "angular": "1.6.1",
-    "angular-mocks": "1.6.1",
-    "angular-sanitize": "1.6.1",
-    "grunt": "^0.4.5",
-    "grunt-cli": "^1.2.0",
-    "grunt-contrib-concat": "^1.0.0",
-    "grunt-contrib-copy": "^1.0.0",
-    "grunt-contrib-uglify": "^1.0.1",
-    "grunt-contrib-watch": "^1.0.0",
-    "grunt-conventional-changelog": "^6.1.0",
-    "grunt-ddescribe-iit": "0.0.6",
-    "grunt-eslint": "^17.3.1",
-    "grunt-html2js": "^0.3.0",
-    "grunt-karma": "^0.12.0",
-    "jasmine-core": "^2.2.0",
-    "karma": "0.13.22",
-    "karma-chrome-launcher": "^0.2.0",
-    "karma-coverage": "^0.5.0",
-    "karma-firefox-launcher": "^0.1.4",
-    "karma-jasmine": "^0.3.5",
-    "load-grunt-tasks": "^3.3.0",
-    "lodash": "^4.1.0",
-    "marked": "^0.3.5",
-    "node-static": "^0.7.8",
-    "semver": "^5.0.1",
-    "shelljs": "^0.6.0"
-  },
-  "license": "MIT"
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "angular": "npm:@notdeaddev/angular@~1.10.0",
+    "angular-1.8": "npm:angular@^1.8.3",
+    "angular-animate": "npm:@notdeaddev/angular-animate@~1.10.0",
+    "angular-mocks": "npm:@notdeaddev/angular-mocks@~1.10.0",
+    "angular-mocks-1.8": "npm:angular-mocks@^1.8.3",
+    "angular-sanitize": "npm:@notdeaddev/angular-sanitize@~1.10.0",
+    "angular-sanitize-1.8": "npm:angular-sanitize@^1.8.3",
+    "angular-touch": "npm:@notdeaddev/angular-touch@~1.10.0",
+    "bootstrap": "~3.4.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "jasmine-browser-runner": "^5.1.0",
+    "jasmine-core": "^7.1.0",
+    "jquery": "^3.8.0",
+    "jquery-2.2": "npm:jquery@^2.2.4",
+    "marked": "^17.0.6",
+    "prettier": "^3.10.3"
+  }
 }

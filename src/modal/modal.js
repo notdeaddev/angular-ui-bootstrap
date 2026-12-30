@@ -294,10 +294,7 @@ angular.module('ui.bootstrap.modal', ['ui.bootstrap.multiMap', 'ui.bootstrap.sta
       function checkRemoveBackdrop() {
         //remove backdrop if no longer needed
         if (backdropDomEl && backdropIndex() === -1) {
-          var backdropScopeRef = backdropScope;
-          removeAfterAnimate(backdropDomEl, backdropScope, function() {
-            backdropScopeRef = null;
-          });
+          removeAfterAnimate(backdropDomEl, backdropScope);
           backdropDomEl = undefined;
           backdropScope = undefined;
         }

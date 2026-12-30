@@ -6,7 +6,7 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
  */
   .factory('uibTypeaheadParser', ['$parse', function($parse) {
     //                      000001111111100000000000002222222200000000000000003333333333333330000000000044444444000
-    var TYPEAHEAD_REGEXP = /^\s*([\s\S]+?)(?:\s+as\s+([\s\S]+?))?\s+for\s+(?:([\$\w][\$\w\d]*))\s+in\s+([\s\S]+?)$/;
+    var TYPEAHEAD_REGEXP = /^\s*([\s\S]+?)(?:\s+as\s+([\s\S]+?))?\s+for\s+(?:([$\w][$\w\d]*))\s+in\s+([\s\S]+?)$/;
     return {
       parse: function(input) {
         var match = input.match(TYPEAHEAD_REGEXP);

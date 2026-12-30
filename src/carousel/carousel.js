@@ -172,14 +172,6 @@ angular.module('ui.bootstrap.carousel', [])
     }
   });
 
-  function getSlideByIndex(index) {
-    for (var i = 0, l = slides.length; i < l; ++i) {
-      if (slides[i].index === index) {
-        return slides[i];
-      }
-    }
-  }
-
   function setActive(index) {
     for (var i = 0; i < slides.length; i++) {
       slides[i].slide.active = i === index;
@@ -318,7 +310,6 @@ function($animateCss) {
   return {
     beforeAddClass: function(element, className, done) {
       if (className === 'active') {
-        var stopped = false;
         var direction = element.data(SLIDE_DIRECTION);
         var directionClass = direction === 'next' ? 'left' : 'right';
         var removeClassFn = removeClass.bind(this, element,
@@ -329,15 +320,12 @@ function($animateCss) {
           .start()
           .done(removeClassFn);
 
-        return function() {
-          stopped = true;
-        };
+        return angular.noop;
       }
       done();
     },
     beforeRemoveClass: function (element, className, done) {
       if (className === 'active') {
-        var stopped = false;
         var direction = element.data(SLIDE_DIRECTION);
         var directionClass = direction === 'next' ? 'left' : 'right';
         var removeClassFn = removeClass.bind(this, element, directionClass, done);
@@ -346,9 +334,7 @@ function($animateCss) {
           .start()
           .done(removeClassFn);
 
-        return function() {
-          stopped = true;
-        };
+        return angular.noop;
       }
       done();
     }

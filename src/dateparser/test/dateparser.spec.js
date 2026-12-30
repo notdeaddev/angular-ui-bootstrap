@@ -584,6 +584,12 @@ describe('date parser', function() {
         expect(dateParser.filter(new Date(2015, 2, 22, 12), 'd.MMMM.yy h \'o\'\'clock\'')).toEqual('22.March.15 12 o\'clock');
       });
 
+      it('should not format the rest of a literal after an escaped single quote', function() {
+        expect(dateParser.filter(new Date(2015, 2, 22, 12), 'd MMMM \'all\'\'ora\' HH')).toEqual('22 March all\'ora 12');
+        expect(dateParser.filter(new Date(2015, 2, 22), '\'\'\'\'yy')).toEqual('\'15');
+        expect(dateParser.parse('\'15', '\'\'\'\'yy')).toEqual(new Date(2015, 0, 1));
+      });
+
       it('should work with only a single quote', function() {
         expect(dateParser.filter(new Date(2015, 2, 22), 'd.MMMM.yy \'\'\'')).toEqual('22.March.15 \'');
       });

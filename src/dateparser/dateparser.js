@@ -359,7 +359,9 @@ angular.module('ui.bootstrap.dateparser', [])
     while (i < format.length) {
       if (angular.isNumber(literalIdx)) {
         if (format.charAt(i) === '\'') {
-          if (i + 1 >= format.length || format.charAt(i + 1) !== '\'') {
+          if (format.charAt(i + 1) === '\'' && format.indexOf('\'', i + 2) > -1) { // escaped single quote
+            i++;
+          } else if (i + 1 >= format.length || format.charAt(i + 1) !== '\'') {
             formatters.push(constructLiteralFormatter(format, literalIdx, i));
             literalIdx = null;
           }
@@ -392,7 +394,7 @@ angular.module('ui.bootstrap.dateparser', [])
 
   function constructLiteralFormatter(format, literalIdx, endIdx) {
     return function() {
-      return format.substr(literalIdx + 1, endIdx - literalIdx - 1);
+      return format.substr(literalIdx + 1, endIdx - literalIdx - 1).replace(/''/g, '\'');
     };
   }
 

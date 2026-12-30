@@ -97,6 +97,27 @@ describe('tooltip', function() {
     expect(tooltipScope.placement).toBe('right');
   }));
 
+  it('should replace the class of the placement when it opens again before it is removed', inject(function($compile, $timeout, $uibPosition) {
+    var placement = 'bottom';
+    spyOn($uibPosition, 'positionElements').and.callFake(function() {
+      return { top: 0, left: 0, placement: placement };
+    });
+    elm = $compile('<div><span uib-tooltip="tooltip text" tooltip-placement="auto top">Text</span></div>')(scope).find('span');
+    scope.$digest();
+
+    trigger(elm, 'mouseenter');
+    $timeout.flush(0);
+    expect(elm.next()).toHaveClass('bottom');
+    expect(elm.next()).not.toHaveClass('top');
+
+    trigger(elm, 'mouseleave');
+    placement = 'top';
+    trigger(elm, 'mouseenter');
+    $timeout.flush(0);
+    expect(elm.next()).toHaveClass('top');
+    expect(elm.next()).not.toHaveClass('bottom');
+  }));
+
   it('should work inside an ngRepeat', inject(function($compile) {
     elm = $compile(angular.element(
       '<ul>'+

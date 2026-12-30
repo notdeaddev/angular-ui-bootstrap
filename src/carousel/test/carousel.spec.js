@@ -562,6 +562,24 @@ describe('carousel', function() {
       scope.$apply('slides.splice(1, 1)');
       expectActive(9, 1);
     });
+
+    it('should follow the order of the slides when their indexes change', function() {
+      scope.active = 1;
+      create('$index');
+      scope.$apply('slides.unshift({id: 4})');
+      expectActive(6, 2);
+      elm.find('a.left').click();
+      expectActive(5, 1);
+      elm.find('a.left').click();
+      expectActive(4, 0);
+      expect(elm.find('a.left')).toHaveClass('disabled');
+
+      scope.$apply('slides.reverse()');
+      expectActive(4, 4);
+      expect(elm.find('a.right')).toHaveClass('disabled');
+      elm.find('a.left').click();
+      expectActive(5, 3);
+    });
   });
 
   describe('controller', function() {

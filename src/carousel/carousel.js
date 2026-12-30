@@ -15,9 +15,7 @@ angular.module('ui.bootstrap.carousel', [])
       slide: slide,
       element: element
     });
-    slides.sort(function(a, b) {
-      return +a.slide.index - +b.slide.index;
-    });
+    self.sortSlides();
     //if this is the first slide or the slide is set to active, select it
     if (slide.index === $scope.active || slides.length === 1 && !angular.isNumber($scope.active)) {
       if ($scope.$currentTransition) {
@@ -32,6 +30,12 @@ angular.module('ui.bootstrap.carousel', [])
         $scope.play();
       }
     }
+  };
+
+  self.sortSlides = function() {
+    slides.sort(function(a, b) {
+      return +a.slide.index - +b.slide.index;
+    });
   };
 
   self.getCurrentIndex = function() {
@@ -306,6 +310,12 @@ angular.module('ui.bootstrap.carousel', [])
     link: function (scope, element, attrs, carouselCtrl) {
       element.addClass('item');
       carouselCtrl.addSlide(scope, element);
+      //the index of a slide can change, for example with index="$index" after the addition of another slide
+      scope.$watch('index', function(index, previousIndex) {
+        if (index !== previousIndex) {
+          carouselCtrl.sortSlides();
+        }
+      });
       //when the scope is destroyed then remove the slide from the current slides array
       scope.$on('$destroy', function() {
         carouselCtrl.removeSlide(scope);

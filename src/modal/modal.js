@@ -579,6 +579,10 @@ angular.module('ui.bootstrap.modal', ['ui.bootstrap.multiMap', 'ui.bootstrap.sta
         if (modalWindow && broadcastClosing(modalWindow, reason, false)) {
           unhideBackgroundElements();
           modalWindow.value.modalScope.$$uibDestructionScheduled = true;
+          // Most applications ignore this rejection: do not report it as an unhandled one
+          if (!(reason instanceof Error)) {
+            modalWindow.value.deferred.promise.then(null, angular.noop);
+          }
           modalWindow.value.deferred.reject(reason);
           removeModalWindow(modalInstance, modalWindow.value.modalOpener);
           return true;
@@ -822,6 +826,7 @@ angular.module('ui.bootstrap.modal', ['ui.bootstrap.multiMap', 'ui.bootstrap.sta
                   });
                 }
             }, function resolveError(reason) {
+              modalOpenedDeferred.promise.then(null, angular.noop); // only report it for `result`
               modalOpenedDeferred.reject(reason);
               modalResultDeferred.reject(reason);
             })['finally'](function() {

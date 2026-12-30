@@ -532,6 +532,41 @@ describe('$uibModal', function() {
       expect($uibModalStack.getTop()).toBeUndefined();
     });
 
+    it('should not report an unhandled rejection when it is dismissed', function() {
+      $uibModal.open({template: '<div>Content</div>'});
+      $rootScope.$digest();
+      $animate.flush();
+      $uibModalStack.dismissAll('reason');
+      expect(function() {
+        $rootScope.$digest();
+      }).not.toThrow();
+    });
+
+    it('should report an unhandled error', function() {
+      $uibModal.open({template: '<div>Content</div>'});
+      $rootScope.$digest();
+      $animate.flush();
+      $uibModalStack.dismissAll(new Error('dismissed'));
+      expect(function() {
+        $rootScope.$digest();
+      }).toThrowError(/dismissed/);
+    });
+
+    it('should report a failed resolve', function() {
+      $uibModal.open({template: '<div>Content</div>', resolve: {value: function() { return $q.reject('failed'); }}});
+      expect(function() {
+        $rootScope.$digest();
+      }).toThrow('Possibly unhandled rejection: failed');
+    });
+
+    it('should not report an unhandled rejection when a failed resolve is handled', function() {
+      var modal = $uibModal.open({template: '<div>Content</div>', resolve: {value: function() { return $q.reject('failed'); }}});
+      modal.result['catch'](angular.noop);
+      expect(function() {
+        $rootScope.$digest();
+      }).not.toThrow();
+    });
+
     it('should return to the element which had focus before the dialog was invoked', function() {
       var link = '<a href>Link</a>';
       var element = angular.element(link);

@@ -212,6 +212,23 @@ describe('rating directive', function() {
       expect($rootScope.rate).toBe(3);
     });
 
+    it('starts from zero without a value', function() {
+      $rootScope.rate = undefined;
+      $rootScope.$digest();
+
+      triggerKeyDown(39);
+      expect($rootScope.rate).toBe(1);
+    });
+
+    it('changes the value and not the star under the mouse', function() {
+      $rootScope.rate = 4;
+      $rootScope.$digest();
+
+      getStar(3).trigger('mouseenter');
+      triggerKeyDown(39);
+      expect($rootScope.rate).toBe(5);
+    });
+
     it('supports only arrow keys', function() {
       $rootScope.rate = undefined;
       $rootScope.$digest();

@@ -68,6 +68,45 @@ describe('uib-dropdown', function() {
       expect(element).not.toHaveClass(dropdownConfig.openClass);
     });
 
+    it('should not take the focus from the element that is clicked', function() {
+      element = angular.element('<div tabindex="-1"><input></div>').append(element);
+      $document.find('body').append(element);
+      var toggle = element.find('[uib-dropdown-toggle]');
+      var input = element.find('input');
+
+      clickDropdownToggle();
+      input.focus().click();
+      expect(input).toHaveFocus();
+      expect(toggle.parent()).not.toHaveClass(dropdownConfig.openClass);
+
+      clickDropdownToggle();
+      element.focus().click();
+      expect(toggle).toHaveFocus();
+    });
+
+    it('should not take the focus from a text field beside the toggle, but take it from the menu', function() {
+      element = $compile('<div><div uib-dropdown><input id="beside"><a href uib-dropdown-toggle></a><ul uib-dropdown-menu><li><a href>Hello</a></li></ul>' +
+        '<div class="dropdown-menu"><input id="other-menu"></div></div>' +
+        '<div uib-dropdown><a href uib-dropdown-toggle></a><ul><li><a href id="no-directive">Hello</a></li></ul></div></div>')($rootScope);
+      $document.find('body').append(element);
+      var toggles = element.find('[uib-dropdown-toggle]');
+
+      toggles.eq(0).click();
+      element.find('#beside').focus().click();
+      expect(element.find('#beside')).toHaveFocus();
+      expect(toggles.eq(0).parent()).not.toHaveClass(dropdownConfig.openClass);
+
+      ['ul a', '#other-menu'].forEach(function(selector) {
+        toggles.eq(0).click();
+        element.find(selector).eq(0).focus().click();
+        expect(toggles.eq(0)).toHaveFocus();
+      });
+
+      toggles.eq(1).click();
+      element.find('#no-directive').focus().click();
+      expect(toggles.eq(1)).toHaveFocus();
+    });
+
     it('should close on escape key & focus toggle element', function() {
       var dropdownMenu = element.find('[uib-dropdown-menu]');
       $document.find('body').append(element);

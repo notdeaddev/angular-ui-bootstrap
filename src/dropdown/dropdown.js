@@ -112,7 +112,14 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
       return;
     }
 
-    openScope.focusToggleElement();
+    // Do not take the focus from another element that the click gave it to, like a text field, unless it is in a menu
+    var focused = $document[0].activeElement;
+    var element = openScope.getElement()[0];
+    var isInMenu = dropdownElement && dropdownElement[0].contains(focused) ||
+      element.contains(focused) && (!dropdownElement || focused.closest('.dropdown-menu'));
+    if (!evt || !focused || !focused.contains(evt.target) || focused.contains(element) || isInMenu) {
+      openScope.focusToggleElement();
+    }
     openScope.isOpen = false;
 
     if (!$rootScope.$$phase) {

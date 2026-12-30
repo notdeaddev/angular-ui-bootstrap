@@ -127,10 +127,10 @@ angular.module('ui.bootstrap.timepicker', [])
 
   $scope.noToggleMeridian = function() {
     if (selected.getHours() < 12) {
-      return disabled || addMinutes(selected, 12 * 60) > max;
+      return disabled || withOtherMeridian(selected) > max;
     }
 
-    return disabled || addMinutes(selected, -12 * 60) < min;
+    return disabled || withOtherMeridian(selected) < min;
   };
 
   var secondStep = timepickerConfig.secondStep;
@@ -501,8 +501,19 @@ angular.module('ui.bootstrap.timepicker', [])
 
   function addSeconds(date, seconds) {
     var dt = new Date(date.getTime() + seconds * 1000);
+    if (dt.toDateString() === date.toDateString()) {
+      return dt; // setHours() would always choose the first of the two hours when daylight saving time ends
+    }
+
     var newDate = new Date(date);
     newDate.setHours(dt.getHours(), dt.getMinutes(), dt.getSeconds());
+    return newDate;
+  }
+
+  // Not 12 hours more or less, because some days have 23 or 25 hours
+  function withOtherMeridian(date) {
+    var newDate = new Date(date);
+    newDate.setHours((date.getHours() + 12) % 24);
     return newDate;
   }
 
@@ -557,7 +568,8 @@ angular.module('ui.bootstrap.timepicker', [])
 
     if (!$scope.noToggleMeridian()) {
       if (angular.isDefined(minutes) && angular.isDefined(hours)) {
-        addSecondsToSelected(12 * 60 * (selected.getHours() < 12 ? 60 : -60));
+        selected = withOtherMeridian(selected);
+        refresh();
       } else {
         $scope.meridian = $scope.meridian === meridians[0] ? meridians[1] : meridians[0];
       }

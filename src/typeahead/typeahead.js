@@ -218,8 +218,12 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
       return false;
     };
 
+    //changes each time the user types, to recognize the answers to old requests
+    var inputId = 0;
+
     var getMatchesAsync = function(inputValue, evt) {
       var locals = {$viewValue: inputValue};
+      var requestInputId = inputId;
       isLoadingSetter(originalScope, true);
       isNoResultsSetter(originalScope, false);
       $q.when(parserResult.source(originalScope, locals)).then(function(matches) {
@@ -276,10 +280,14 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
             isNoResultsSetter(originalScope, true);
           }
         }
-        if (onCurrentRequest) {
+        //the view value also changes without the user, for example when a match is selected
+        if (onCurrentRequest || requestInputId === inputId) {
           isLoadingSetter(originalScope, false);
         }
       }, function() {
+        if (requestInputId !== inputId) {
+          return;
+        }
         resetMatches();
         isLoadingSetter(originalScope, false);
         isNoResultsSetter(originalScope, true);
@@ -518,6 +526,7 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
       //$parsers kick-in on all the changes coming from the view as well as manually triggered by $setViewValue
       modelCtrl.$parsers.unshift(function(inputValue) {
         hasFocus = true;
+        inputId++;
 
         if (minLength === 0 || inputValue && inputValue.length >= minLength) {
           if (waitTime > 0) {

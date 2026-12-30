@@ -920,6 +920,76 @@ describe('typeahead tests', function() {
   });
 
   describe('non-regressions tests', function() {
+    describe('answers to requests', function() {
+      var requests, element;
+
+      beforeEach(inject(function($q) {
+        requests = {};
+        $scope.search = function(text) {
+          requests[text] = $q.defer();
+          return requests[text].promise;
+        };
+      }));
+
+      function prepare(attributes) {
+        element = prepareInputEl('<div><input ng-model="result" uib-typeahead="item for item in search($viewValue)" typeahead-loading="isLoading" typeahead-no-results="noResults" ' + (attributes || '') + '></div>');
+      }
+
+      function answer(text, method, value) {
+        requests[text][method](value);
+        $scope.$digest();
+      }
+
+      it('should end loading when a match is selected before the answer', function() {
+        prepare();
+        changeInputValueTo(element, 'b');
+        answer('b', 'resolve', ['bar']);
+        changeInputValueTo(element, 'ba');
+        triggerKeyDown(element, 13);
+        expect($scope.result).toBe('bar');
+
+        answer('ba', 'resolve', ['bar']);
+        expect($scope.isLoading).toBe(false);
+        expect(element).toBeClosed();
+      });
+
+      it('should end loading when the model changes before the answer', function() {
+        prepare();
+        changeInputValueTo(element, 'b');
+        $scope.result = 'other';
+        $scope.$digest();
+
+        answer('b', 'resolve', ['bar']);
+        expect($scope.isLoading).toBe(false);
+      });
+
+      it('issue 6282 - should end loading after blur when it is not editable', function() {
+        prepare('typeahead-editable="false"');
+        changeInputValueTo(element, 'b');
+        findInput(element).blur();
+
+        answer('b', 'resolve', ['bar']);
+        expect($scope.isLoading).toBe(false);
+      });
+
+      it('should ignore the failure of an old request', function() {
+        prepare();
+        changeInputValueTo(element, 'b');
+        changeInputValueTo(element, 'ba');
+        answer('b', 'reject');
+        expect($scope.isLoading).toBe(true);
+        expect($scope.noResults).toBe(false);
+
+        answer('ba', 'resolve', ['bar']);
+        changeInputValueTo(element, 'f');
+        changeInputValueTo(element, 'fo');
+        answer('fo', 'resolve', ['foo']);
+        answer('f', 'reject');
+        expect(element).toBeOpenWithActive(1, 0);
+        expect($scope.noResults).toBe(false);
+      });
+    });
+
     it('should support labels that are not strings', function() {
       $scope.numbers = [10, 25];
       var element = prepareInputEl('<div><input ng-model="result" uib-typeahead="n for n in numbers | filter:$viewValue" typeahead-select-on-exact="true" typeahead-show-hint="true"></div>');

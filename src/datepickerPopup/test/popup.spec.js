@@ -1446,6 +1446,22 @@ describe('datepicker popup', function() {
       expect(elm.children().length).toEqual(1);
     });
 
+    it('should append to the body of the page, not to the one of a foreignObject', function() {
+      var foreignObject = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
+      var innerBody = document.createElementNS('http://www.w3.org/1999/xhtml', 'body');
+      foreignObject.appendChild(innerBody);
+      var elm = angular.element(
+        '<div><input uib-datepicker-popup ng-model="date" datepicker-append-to-body="true" is-open="true" /></div>'
+      ).append(foreignObject);
+      $document.find('body').append(elm);
+      $compile(elm)($rootScope);
+      $rootScope.$digest();
+
+      expect(innerBody.children.length).toBe(0);
+      expect($document.find('[uib-datepicker-popup-wrap]').length).toBe(1);
+      expect($document.find('[uib-datepicker-popup-wrap]').parent()[0]).toBe(document.body);
+    });
+
     it('should be removed on scope destroy', function() {
       var $body = $document.find('body'),
           bodyLength = $body.children().length,

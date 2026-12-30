@@ -152,7 +152,7 @@ function($scope, $element, $attrs, $compile, $log, $parse, $window, $document, $
     popupEl.remove();
 
     if (appendToBody) {
-      $document.find('body').append($popup);
+      $document.find('body').eq(0).append($popup); // <foreignObject> can have a body too
     } else {
       $element.after($popup);
     }

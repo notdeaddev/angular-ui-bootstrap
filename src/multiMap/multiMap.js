@@ -5,48 +5,51 @@ angular.module('ui.bootstrap.multiMap', [])
   .factory('$$multiMap', function() {
     return {
       createNew: function() {
-        var map = {};
+        var keys = []; // of any type, also elements
+        var values = [];
 
         return {
           entries: function() {
-            return Object.keys(map).map(function(key) {
+            return keys.map(function(key, idx) {
               return {
                 key: key,
-                value: map[key]
+                value: values[idx]
               };
             });
           },
           get: function(key) {
-            return map[key];
+            return values[keys.indexOf(key)];
           },
           hasKey: function(key) {
-            return !!map[key];
+            return keys.indexOf(key) !== -1;
           },
           keys: function() {
-            return Object.keys(map);
+            return keys.slice();
           },
           put: function(key, value) {
-            if (!map[key]) {
-              map[key] = [];
+            if (!this.hasKey(key)) {
+              keys.push(key);
+              values.push([]);
             }
 
-            map[key].push(value);
+            this.get(key).push(value);
           },
           remove: function(key, value) {
-            var values = map[key];
+            var keyIdx = keys.indexOf(key);
 
-            if (!values) {
+            if (keyIdx === -1) {
               return;
             }
 
-            var idx = values.indexOf(value);
+            var idx = values[keyIdx].indexOf(value);
 
             if (idx !== -1) {
-              values.splice(idx, 1);
+              values[keyIdx].splice(idx, 1);
             }
 
-            if (!values.length) {
-              delete map[key];
+            if (!values[keyIdx].length) {
+              keys.splice(keyIdx, 1);
+              values.splice(keyIdx, 1);
             }
           }
         };

@@ -518,6 +518,27 @@ describe('uib-dropdown', function() {
     });
   });
 
+  describe('using dropdown-append-to with two dropdowns in different containers', function() {
+    it('should set the open class of each container', function() {
+      element = angular.element('<div><div id="container1"></div><div id="container2"></div>' +
+        '<div uib-dropdown dropdown-append-to="container1"><a href uib-dropdown-toggle></a><ul uib-dropdown-menu></ul></div>' +
+        '<div uib-dropdown dropdown-append-to="container2"><a href uib-dropdown-toggle></a><ul uib-dropdown-menu></ul></div></div>');
+      $document.find('body').append(element);
+      var container1 = $rootScope.container1 = element.find('#container1');
+      var container2 = $rootScope.container2 = element.find('#container2');
+      $compile(element)($rootScope);
+      var toggles = element.find('[uib-dropdown-toggle]');
+
+      toggles.eq(0).click();
+      expect(container1).toHaveClass('uib-dropdown-open');
+      toggles.eq(1).click();
+      expect(container1).not.toHaveClass('uib-dropdown-open');
+      expect(container2).toHaveClass('uib-dropdown-open');
+      toggles.eq(1).click();
+      expect(container2).not.toHaveClass('uib-dropdown-open');
+    });
+  });
+
   describe('using is-open', function() {
     describe('with uib-dropdown-toggle', function() {
       beforeEach(function() {

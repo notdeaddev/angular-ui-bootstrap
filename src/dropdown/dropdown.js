@@ -10,7 +10,7 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
   var openedContainers = $$multiMap.createNew();
 
   this.isOnlyOpen = function(dropdownScope, appendTo) {
-    var openedDropdowns = openedContainers.get(appendTo);
+    var openedDropdowns = appendTo && openedContainers.get(appendTo[0]);
     if (openedDropdowns) {
       var openDropdown = openedDropdowns.reduce(function(toClose, dropdown) {
         if (dropdown.scope === dropdownScope) {
@@ -42,18 +42,18 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
       return;
     }
 
-    var openedDropdowns = openedContainers.get(appendTo);
+    var openedDropdowns = openedContainers.get(appendTo[0]);
     if (openedDropdowns) {
       var openedScopes = openedDropdowns.map(function(dropdown) {
         return dropdown.scope;
       });
       if (openedScopes.indexOf(dropdownScope) === -1) {
-        openedContainers.put(appendTo, {
+        openedContainers.put(appendTo[0], {
           scope: dropdownScope
         });
       }
     } else {
-      openedContainers.put(appendTo, {
+      openedContainers.put(appendTo[0], {
         scope: dropdownScope
       });
     }
@@ -70,7 +70,7 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
       return;
     }
 
-    var openedDropdowns = openedContainers.get(appendTo);
+    var openedDropdowns = openedContainers.get(appendTo[0]);
     if (openedDropdowns) {
       var dropdownToClose = openedDropdowns.reduce(function(toClose, dropdown) {
         if (dropdown.scope === dropdownScope) {
@@ -80,7 +80,7 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
         return toClose;
       }, {});
       if (dropdownToClose) {
-        openedContainers.remove(appendTo, dropdownToClose);
+        openedContainers.remove(appendTo[0], dropdownToClose);
       }
     }
   };

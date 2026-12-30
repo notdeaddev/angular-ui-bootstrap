@@ -192,7 +192,7 @@ angular.module('ui.bootstrap.tabs', [])
     link: function(scope, elm) {
       scope.$watch('headingElement', function updateHeadingElement(heading) {
         if (heading) {
-          elm.html('');
+          elm.empty();
           elm.append(heading);
         }
       });

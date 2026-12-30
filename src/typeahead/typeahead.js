@@ -1,4 +1,4 @@
-angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap.position'])
+angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap.position', 'ui.bootstrap.trustedHtml'])
 
 /**
  * A helper service that can parse typeahead's syntax (string provided by users)
@@ -161,8 +161,9 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
     }
 
     //pop-up element used to display matches
-    var popUpEl = angular.element('<div uib-typeahead-popup></div>');
+    var popUpEl = angular.element('<div></div>');
     popUpEl.attr({
+      'uib-typeahead-popup': '',
       id: popupId,
       matches: 'matches',
       active: 'activeIdx',
@@ -648,7 +649,7 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
     };
   }])
 
-  .directive('uibTypeaheadMatch', ['$templateRequest', '$compile', '$parse', function($templateRequest, $compile, $parse) {
+  .directive('uibTypeaheadMatch', ['$templateRequest', '$compile', '$parse', '$$uibTrustedHtml', function($templateRequest, $compile, $parse, $$uibTrustedHtml) {
     return {
       scope: {
         index: '=',
@@ -658,7 +659,7 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
       link: function(scope, element, attrs) {
         var tplUrl = $parse(attrs.templateUrl)(scope.$parent) || 'uib/template/typeahead/typeahead-match.html';
         $templateRequest(tplUrl).then(function(tplContent) {
-          var tplEl = angular.element(tplContent.trim());
+          var tplEl = angular.element($$uibTrustedHtml(tplContent.trim()));
           element.replaceWith(tplEl);
           $compile(tplEl)(scope);
         });

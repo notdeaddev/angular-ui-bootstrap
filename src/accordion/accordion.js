@@ -126,7 +126,7 @@ angular.module('ui.bootstrap.accordion', ['ui.bootstrap.collapse', 'ui.bootstrap
       scope.$watch(function() { return controller[attrs.uibAccordionTransclude]; }, function(heading) {
         if (heading) {
           var elem = angular.element(element[0].querySelector(getHeaderSelectors()));
-          elem.html('');
+          elem.empty();
           elem.append(heading);
         }
       });

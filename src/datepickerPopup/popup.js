@@ -137,10 +137,12 @@ function($scope, $element, $attrs, $compile, $log, $parse, $window, $document, $
 
     // Detect changes in the view from the text box
     ngModel.$viewChangeListeners.push(function() {
+      $scope.date = parseDateString(ngModel.$viewValue);
+
       // The browser can omit the seconds of a datetime-local input, so only AngularJS can parse it
-      $scope.date = isHtml5DateInput ?
-        dateParser.fromTimezone(ngModel.$modelValue, ngModelOptions.getOption('timezone')) :
-        parseDateString(ngModel.$viewValue);
+      if (isHtml5DateInput && !$scope.date && angular.isDate(ngModel.$modelValue)) {
+        $scope.date = dateParser.fromTimezone(ngModel.$modelValue, ngModelOptions.getOption('timezone'));
+      }
     });
 
     $element.on('keydown', inputKeydownBind);

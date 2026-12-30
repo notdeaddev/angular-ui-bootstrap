@@ -485,9 +485,31 @@ describe('datepicker popup', function() {
         expect(selectedElementIndex()).toEqual(2);
       });
 
-      function setupInputWithType(type) {
+      angular.forEach(['{}', '{timezone: \'UTC\'}'], function(options) {
+        it('follows the input when a parser returns a string, with the options ' + options, inject(function(dateFilter) {
+          setupInputWithType('date', 'ng-model-options="' + options + '"');
+          inputEl.controller('ngModel').$parsers.push(function(date) { return dateFilter(date, 'yyyy-MM-dd', 'UTC'); });
+          changeInputValueTo(inputEl, '1980-03-05');
+
+          expect($rootScope.date).toEqual(jasmine.any(String));
+          expect(inputEl.isolateScope().date).toEqual(jasmine.any(Date));
+          expect(getTitle()).toBe('March 1980');
+          expect(selectedElementIndex()).toBe(10);
+        }));
+      });
+
+      it('follows the input when the date is before the minimum', function() {
+        setupInputWithType('date', 'min="2010-09-05"');
+        changeInputValueTo(inputEl, '1980-03-05');
+
+        expect($rootScope.date).toBeUndefined();
+        expect(getTitle()).toBe('March 1980');
+        expect(selectedElementIndex()).toBe(10);
+      });
+
+      function setupInputWithType(type, attributes) {
         var wrapElement = $compile('<div><input type="' +
-          type + '" ng-model="date" uib-datepicker-popup is-open="isopen"><div>')($rootScope);
+          type + '" ng-model="date" uib-datepicker-popup is-open="isopen" ' + (attributes || '') + '><div>')($rootScope);
         $rootScope.$digest();
         assignElements(wrapElement);
       }

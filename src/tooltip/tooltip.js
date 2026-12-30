@@ -640,7 +640,7 @@ function ($animate, $sce, $compile, $templateRequest, $$uibTrustedHtml) {
           //set the 2nd param to true to ignore the template request error so that the inner
           //contents and scope can be cleaned up.
           $templateRequest(src, true).then(function(response) {
-            if (thisChangeId !== changeCounter) { return; }
+            if (thisChangeId !== changeCounter || scope.$$destroyed) { return; }
             var newScope = origScope.$new();
             var template = $$uibTrustedHtml(response);
 

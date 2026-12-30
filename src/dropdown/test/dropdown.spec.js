@@ -687,6 +687,9 @@ describe('uib-dropdown', function() {
       expect($document.find('#dropdown-menu').length).toBe(1);
       element.find('button').click();
       expect($document.find('body').contents().filter(function() { return this.data === ' Menu '; }).length).toBe(0);
+      element.find('button').click();
+      element.find('button').click();
+      expect(element.find('.dropdown-menu').length).toBe(1);
     });
   });
 
@@ -729,6 +732,20 @@ describe('uib-dropdown', function() {
       previous.remove();
       element.find('button').click();
       expect(menu.parent()[0]).toBe(document.body);
+    });
+
+    it('should use the current one of two menus', function() {
+      element = $compile('<div uib-dropdown dropdown-append-to-body><button uib-dropdown-toggle></button><ul uib-dropdown-menu ng-if="!second">1</ul><ul uib-dropdown-menu ng-if="second">2</ul></div>')($rootScope);
+      $document.find('body').append(element);
+      $rootScope.$digest();
+      [false, true, false].forEach(function(second) {
+        $rootScope.$apply(function() { $rootScope.second = second; });
+        var menu = element.find('ul');
+        expect(menu.text()).toBe(second ? '2' : '1');
+        element.find('button').click();
+        expect(menu.parent()[0]).toBe(document.body);
+        element.find('button').click();
+      });
     });
 
     it('should show one menu when it has a template', function() {

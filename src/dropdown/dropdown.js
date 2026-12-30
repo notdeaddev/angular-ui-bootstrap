@@ -299,7 +299,8 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
       }
 
       var pos = $position.positionElements($element, menu, 'bottom-left', true);
-      menu.css('display', isOpen ? 'block' : 'none');
+      // At the top left, so that the menu does not add a scrollbar to the page while it is measured
+      menu.css({ display: isOpen ? 'block' : 'none', top: '0px', left: '0px' });
 
       // The menu is relative to its closest ancestor with a position or a transform, inside of its border, and scrolls with it.
       // offsetParent is this element, but it can also be a body that has neither of them.
@@ -327,8 +328,12 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
       menu.css({
         top: pos.top + 'px',
         left: rightalign ? 'auto' : pos.left + 'px',
-        right: rightalign ? container.clientWidth - (pos.left + $element.prop('offsetWidth')) + 'px' : 'auto'
+        right: 'auto'
       });
+      // The final position can add a scrollbar
+      if (rightalign) {
+        menu.css('right', container.clientWidth - (pos.left + $element.prop('offsetWidth')) + 'px');
+      }
     }
 
     positionMenu();
@@ -387,7 +392,9 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
           templateScope = null;
         }
         var newEl = angular.element('<ul></ul>').addClass('dropdown-menu');
-        self.dropdownMenu.replaceWith(newEl);
+        // jQuery would replace each node of the template with a copy
+        self.dropdownMenu.eq(0).replaceWith(newEl);
+        self.dropdownMenu.remove();
         self.dropdownMenu = newEl;
       }
 
@@ -425,21 +432,32 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
         dropdownCtrl.dropdownMenuTemplateUrl = tplUrl;
       }
 
-      // The menu may have an ng-if, which destroys its scope before the animation that removes the element.
+      // The menus may have an ng-if, which destroys their scope before the animation that removes the element.
       // A template replaces the element, so then the dropdown keeps the menu.
-      var menuScope = dropdownCtrl.dropdownMenuScope;
-      if (!dropdownCtrl.dropdownMenu || menuScope && menuScope.$$destroyed) {
+      var menus = dropdownCtrl.dropdownMenus = dropdownCtrl.dropdownMenus || [];
+      if (!dropdownCtrl.dropdownMenu || !dropdownCtrl.dropdownMenuTemplateUrl && menus.indexOf(dropdownCtrl.dropdownMenu) === -1) {
         dropdownCtrl.dropdownMenu = element;
-        dropdownCtrl.dropdownMenuScope = tplUrl ? null : scope;
-
-        if (!tplUrl) {
-          element.on('$destroy', function() {
-            if (dropdownCtrl.dropdownMenu === element) {
-              dropdownCtrl.dropdownMenu = null;
-            }
-          });
-        }
       }
+
+      if (tplUrl) {
+        return;
+      }
+
+      var removeMenu = function() {
+        var index = menus.indexOf(element);
+        if (index !== -1) {
+          menus.splice(index, 1);
+        }
+      };
+
+      menus.push(element);
+      scope.$on('$destroy', removeMenu);
+      element.on('$destroy', function() {
+        removeMenu();
+        if (dropdownCtrl.dropdownMenu === element) {
+          dropdownCtrl.dropdownMenu = menus[0] || null;
+        }
+      });
     }
   };
 })

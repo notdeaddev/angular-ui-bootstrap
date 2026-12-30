@@ -87,6 +87,8 @@ test.describe('dropdown', () => {
   });
 
   test('shows a menu on the body whose template starts with a comment', async ({ page }) => {
+    // Higher than the page, where a menu that is measured at the wrong place adds a scrollbar
+    await page.setViewportSize({ width: 1000, height: 4000 });
     await page.evaluate(() => {
       const host = document.createElement('div');
       host.setAttribute('uib-dropdown', '');

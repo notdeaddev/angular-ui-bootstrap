@@ -29,7 +29,8 @@ angular.module('ui.bootstrap.datepicker', ['ui.bootstrap.dateparser', 'ui.bootst
   var self = this,
       ngModelCtrl = { $setViewValue: angular.noop }, // nullModelCtrl;
       ngModelOptions = {},
-      watchListeners = [];
+      watchListeners = [],
+      replacedElement;
 
   $element.addClass('uib-datepicker');
   $attrs.$set('role', 'application');
@@ -202,6 +203,11 @@ angular.module('ui.bootstrap.datepicker', ['ui.bootstrap.dateparser', 'ui.bootst
 
   this.refreshView = function() {
     if (this.element) {
+      if (replacedElement && this.element !== replacedElement) {
+        replacedElement = null;
+        focusElement();
+      }
+
       $scope.selectedDt = null;
       this._refreshView();
       if ($scope.activeDt) {
@@ -349,6 +355,11 @@ angular.module('ui.bootstrap.datepicker', ['ui.bootstrap.dateparser', 'ui.bootst
   });
 
   function setMode(mode) {
+    // The view of the new mode replaces the element that has the focus
+    if (self.element && self.element[0].contains(self.element[0].ownerDocument.activeElement)) {
+      replacedElement = self.element;
+    }
+
     $scope.datepickerMode = mode;
     $scope.datepickerOptions.datepickerMode = mode;
   }

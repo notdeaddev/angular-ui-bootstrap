@@ -883,6 +883,34 @@ describe('datepicker', function() {
           });
         });
 
+        describe('focus', function() {
+          beforeEach(function() {
+            element.appendTo(document.body);
+          });
+
+          afterEach(function() {
+            element.remove();
+          });
+
+          it('stays in the datepicker when the mode changes', function() {
+            element.find('.uib-daypicker').focus();
+            triggerKeyDown(element, 'up', true);
+            expect(element.find('.uib-monthpicker')).toHaveFocus();
+            triggerKeyDown(element, 'up', true);
+            expect(element.find('.uib-yearpicker')).toHaveFocus();
+            triggerKeyDown(element, 'enter');
+            expect(element.find('.uib-monthpicker')).toHaveFocus();
+            triggerKeyDown(element, 'down', true);
+            expect(element.find('.uib-daypicker')).toHaveFocus();
+          });
+
+          it('does not move to the datepicker when it is elsewhere', function() {
+            clickTitleButton();
+            expect(element.find('.uib-monthpicker').length).toBe(1);
+            expect(document.activeElement).toBe(document.body);
+          });
+        });
+
         describe('at the end of a month', function() {
           function setDate(date) {
             $rootScope.date = new Date(date);

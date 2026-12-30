@@ -96,7 +96,7 @@ angular.module('ui.bootstrap.datepicker', ['ui.bootstrap.dateparser', 'ui.bootst
         } else if (angular.isNumber(datepickerConfig.startingDay)) {
           self.startingDay = datepickerConfig.startingDay;
         } else {
-          self.startingDay = ($locale.DATETIME_FORMATS.FIRSTDAYOFWEEK + 8) % 7;
+          self.startingDay = ($locale.DATETIME_FORMATS.FIRSTDAYOFWEEK + 8) % 7 || 0; // Some locales do not have it
         }
 
         break;

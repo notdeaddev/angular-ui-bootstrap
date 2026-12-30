@@ -13,6 +13,11 @@ angular.module('ui.bootstrap.dateparser', [])
     this.parsers = {};
     this.formatters = {};
 
+    // Some locales do not have these names. AngularJS uses the same replacements.
+    var standaloneMonths = $locale.DATETIME_FORMATS.STANDALONEMONTH || $locale.DATETIME_FORMATS.MONTH;
+    var eras = $locale.DATETIME_FORMATS.ERAS || ['BC', 'AD'];
+    var eraNames = $locale.DATETIME_FORMATS.ERANAMES || eras;
+
     formatCodeToRegex = [
       {
         key: 'yyyy',
@@ -212,22 +217,22 @@ angular.module('ui.bootstrap.dateparser', [])
       },
       {
         key: 'GGGG',
-        regex: $locale.DATETIME_FORMATS.ERANAMES.join('|').replace(/\s/g, '\\s'),
+        regex: eraNames.join('|').replace(/\s/g, '\\s'),
         formatter: function(date) { return dateFilter(date, 'GGGG'); }
       },
       {
         key: 'GGG',
-        regex: $locale.DATETIME_FORMATS.ERAS.join('|'),
+        regex: eras.join('|'),
         formatter: function(date) { return dateFilter(date, 'GGG'); }
       },
       {
         key: 'GG',
-        regex: $locale.DATETIME_FORMATS.ERAS.join('|'),
+        regex: eras.join('|'),
         formatter: function(date) { return dateFilter(date, 'GG'); }
       },
       {
         key: 'G',
-        regex: $locale.DATETIME_FORMATS.ERAS.join('|'),
+        regex: eras.join('|'),
         formatter: function(date) { return dateFilter(date, 'G'); }
       }
     ];
@@ -235,8 +240,8 @@ angular.module('ui.bootstrap.dateparser', [])
     if (angular.version.major >= 1 && angular.version.minor > 4) {
       formatCodeToRegex.push({
         key: 'LLLL',
-        regex: $locale.DATETIME_FORMATS.STANDALONEMONTH.join('|'),
-        apply: function(value) { this.month = $locale.DATETIME_FORMATS.STANDALONEMONTH.indexOf(value); },
+        regex: standaloneMonths.join('|'),
+        apply: function(value) { this.month = standaloneMonths.indexOf(value); },
         formatter: function(date) { return dateFilter(date, 'LLLL'); }
       });
     }

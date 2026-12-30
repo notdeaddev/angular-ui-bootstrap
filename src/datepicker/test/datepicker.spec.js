@@ -1765,6 +1765,15 @@ describe('datepicker', function() {
         $rootScope.date = new Date('June 07, 2014');
       }));
 
+      it('with a locale that has no first day of the week', inject(function($locale) {
+        delete $locale.DATETIME_FORMATS.FIRSTDAYOFWEEK;
+        element = $compile('<div uib-datepicker ng-model="date"></div>')($rootScope);
+        $rootScope.$digest();
+
+        expect(getLabels(true)[0]).toBe('Sun');
+        expect(getWeeks()).toEqual(['23', '24', '25', '26', '27', '28']);
+      }));
+
       it('with the default starting day (sunday)', function() {
         element = $compile('<div uib-datepicker ng-model="date"></div>')($rootScope);
         $rootScope.$digest();

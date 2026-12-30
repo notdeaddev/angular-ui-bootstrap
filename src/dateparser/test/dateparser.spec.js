@@ -660,6 +660,15 @@ describe('date parser', function() {
     }));
   });
 
+  it('should work with the locales that do not have all the names', inject(function($locale) {
+    $locale.id = 'xh-za';
+    $locale.DATETIME_FORMATS = angular.extend({}, $locale.DATETIME_FORMATS, {
+      STANDALONEMONTH: undefined, ERAS: undefined, ERANAMES: undefined
+    });
+    expectParse('8.March.2015', 'd.MMMM.yyyy', new Date(2015, 2, 8));
+    expectParse('8.March.2015 AD', 'd.LLLL.yyyy G', new Date(2015, 2, 8));
+  }));
+
   it('should parse AM and PM in other languages', inject(function($locale) {
     $locale.id = 'en-gb';
     $locale.DATETIME_FORMATS = angular.extend({}, $locale.DATETIME_FORMATS, {AMPMS: ['am', 'pm']});

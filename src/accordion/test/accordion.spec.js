@@ -263,6 +263,24 @@ describe('uib-accordion', function() {
         expect(group).not.toHaveClass('panel-open');
       });
 
+      it('should not scroll the page with the spacebar', function() {
+        var e = $.Event('keypress');
+        e.which = 32;
+        findGroupLink(0).trigger(e);
+
+        expect(e.isDefaultPrevented()).toBe(true);
+      });
+
+      it('should not toggle when a space is typed in a field of the heading', function() {
+        var input = $('<input>').appendTo(findGroupLink(0));
+        var e = $.Event('keypress');
+        e.which = 32;
+        input.trigger(e);
+
+        expect(e.isDefaultPrevented()).toBe(false);
+        expect(groups.eq(0)).not.toHaveClass('panel-open');
+      });
+
       it('should not toggle with any other keyCode', function() {
         var group = groups.eq(0);
         findGroupLink(0)[0].focus();

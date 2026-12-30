@@ -539,6 +539,39 @@ describe('uib-dropdown', function() {
     });
   });
 
+  describe('when the scope of an open dropdown is destroyed', function() {
+    var dropdownScope;
+
+    function open(attributes) {
+      dropdownScope = $rootScope.$new();
+      element = $compile('<div uib-dropdown ' + attributes + '><a href uib-dropdown-toggle></a><ul uib-dropdown-menu><li>Hello</li></ul></div>')(dropdownScope);
+      $document.find('body').append(element);
+      clickDropdownToggle();
+    }
+
+    it('should remove the listeners of the document', function() {
+      spyOn($document, 'on').and.callThrough();
+      spyOn($document, 'off').and.callThrough();
+      open('');
+      dropdownScope.$destroy();
+
+      expect($document.on.calls.allArgs().length).toBe(2);
+      expect($document.off.calls.allArgs()).toEqual($document.on.calls.allArgs());
+    });
+
+    it('should remove the open class of the body', function() {
+      open('dropdown-append-to-body');
+      expect($document.find('body')).toHaveClass('uib-dropdown-open');
+      dropdownScope.$destroy();
+      expect($document.find('body')).not.toHaveClass('uib-dropdown-open');
+      element.remove();
+
+      open('dropdown-append-to-body');
+      clickDropdownToggle();
+      expect($document.find('body')).not.toHaveClass('uib-dropdown-open');
+    });
+  });
+
   describe('using is-open', function() {
     describe('with uib-dropdown-toggle', function() {
       beforeEach(function() {

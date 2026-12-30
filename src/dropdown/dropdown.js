@@ -146,6 +146,7 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
     setIsOpen = angular.noop,
     toggleInvoker = $attrs.onToggle ? $parse($attrs.onToggle) : angular.noop,
     keynavEnabled = false,
+    openIn = null,
     body = $document.find('body').eq(0); // <foreignObject> can have a body too
 
   $element.addClass('dropdown');
@@ -235,6 +236,13 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
   function removeDropdownMenu() {
     $element.append(self.dropdownMenu);
   }
+
+  scope.$on('$destroy', function() {
+    if (openIn && uibDropdownService.isOnlyOpen($scope, openIn)) {
+      openIn.removeClass(appendToOpenClass);
+    }
+    uibDropdownService.close(scope, $element, openIn);
+  });
 
   scope.$watch('isOpen', function(isOpen, wasOpen) {
     var appendTo = null,
@@ -347,8 +355,10 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
 
       scope.focusToggleElement();
       uibDropdownService.open(scope, $element, appendTo);
+      openIn = appendTo;
     } else {
       uibDropdownService.close(scope, $element, appendTo);
+      openIn = null;
       if (self.dropdownMenuTemplateUrl) {
         if (templateScope) {
           templateScope.$destroy();

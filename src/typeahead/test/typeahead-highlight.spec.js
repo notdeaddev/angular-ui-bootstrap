@@ -53,6 +53,12 @@ describe('typeaheadHighlight', function () {
     expect(logSpy).toHaveBeenCalledTimes(3);
   });
 
+  it('should not need a quadratic time to find HTML in a long label', function() {
+    var start = Date.now();
+    highlightFilter(new Array(100000).join('<'), 'match');
+    expect(Date.now() - start).toBeLessThan(1000);
+  });
+
   it('should accept a missing label', function() {
     expect(highlightFilter(undefined, 'match')).toBeUndefined();
     expect(highlightFilter(null, '')).toBeNull();

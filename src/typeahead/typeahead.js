@@ -682,7 +682,8 @@ angular.module('ui.bootstrap.typeahead', ['ui.bootstrap.debounce', 'ui.bootstrap
     }
 
     function containsHtml(matchItem) {
-      return /<.*>/g.test(matchItem);
+      var start = ('' + matchItem).indexOf('<');
+      return start !== -1 && ('' + matchItem).indexOf('>', start) !== -1;
     }
 
     return function(matchItem, query) {

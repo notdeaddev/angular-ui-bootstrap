@@ -2098,6 +2098,35 @@ describe('$uibModal', function() {
       expect($document).toHaveModalsOpen(0);
     });
 
+    it('should keep the background hidden from assistive technologies while a modal is open', function() {
+      var background = angular.element('<div>background</div>').appendTo(document.body);
+      var preventDefault = true;
+      var modal = open({
+        template: '<div>content</div>',
+        controller: function($scope) {
+          $scope.$on('modal.closing', function(event) {
+            if (preventDefault) {
+              event.preventDefault();
+            }
+          });
+        }
+      });
+      var modal2 = open({template: '<div>content</div>'});
+
+      close(modal2);
+      modal2.close();
+      expect(background.attr('aria-hidden')).toBe('true');
+
+      dismiss(modal, 'reason', true);
+      close(modal, 'result', true);
+      expect(background.attr('aria-hidden')).toBe('true');
+
+      preventDefault = false;
+      close(modal);
+      expect(background.attr('aria-hidden')).toBeUndefined();
+      background.remove();
+    });
+
     it('should trigger modal.closing and pass result/reason and closing parameters to the event', function() {
       var called;
 

@@ -236,7 +236,11 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
   };
 
   scope.getDropdownElement = function() {
-    return self.dropdownMenu;
+    // A template can have comments beside the menu
+    var elems = Array.prototype.filter.call(self.dropdownMenu || [], function(node) {
+      return node.nodeType === 1;
+    });
+    return elems.length ? angular.element(elems) : null;
   };
 
   scope.focusToggleElement = function() {
@@ -288,8 +292,13 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
       }
     }
 
-    if (appendTo && self.dropdownMenu) {
-      var pos = $position.positionElements($element, self.dropdownMenu, 'bottom-left', true),
+    function positionMenu() {
+      var menu = scope.getDropdownElement();
+      if (!appendTo || !menu) {
+        return;
+      }
+
+      var pos = $position.positionElements($element, menu, 'bottom-left', true),
         css,
         rightalign,
         scrollbarPadding,
@@ -300,7 +309,7 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
         display: isOpen ? 'block' : 'none'
       };
 
-      rightalign = self.dropdownMenu.hasClass('dropdown-menu-right');
+      rightalign = menu.hasClass('dropdown-menu-right');
       if (!rightalign) {
         css.left = pos.left + 'px';
         css.right = 'auto';
@@ -331,8 +340,10 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
         }
       }
 
-      self.dropdownMenu.css(css);
+      menu.css(css);
     }
+
+    positionMenu();
 
     var openContainer = appendTo ? appendTo : $element;
     var dropdownOpenClass = appendTo ? appendToOpenClass : openClass;
@@ -361,6 +372,7 @@ angular.module('ui.bootstrap.dropdown', ['ui.bootstrap.multiMap', 'ui.bootstrap.
             var newEl = dropdownElement;
             self.dropdownMenu.replaceWith(newEl);
             self.dropdownMenu = newEl;
+            positionMenu();
           });
         });
       }

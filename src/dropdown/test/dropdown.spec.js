@@ -611,6 +611,53 @@ describe('uib-dropdown', function() {
     });
   });
 
+  describe('using dropdown-append-to-body with a template', function() {
+    it('should show the menu below the toggle', function() {
+      $templateCache.put('custom.html', '<ul class="dropdown-menu" id="dropdown-menu" style="position: absolute; margin: 0"><li>Item 1</li></ul>');
+      element = $compile('<div uib-dropdown dropdown-append-to-body style="margin: 50px"><button uib-dropdown-toggle></button><ul uib-dropdown-menu template-url="custom.html"></ul></div>')($rootScope);
+      $document.find('body').append(element);
+      element.find('button').click();
+
+      var menu = $document.find('#dropdown-menu');
+      expect(menu.parent()[0]).toBe(document.body);
+      expect(menu[0].style.display).toBe('block');
+      expect(menu.offset().left).toBeCloseTo(element.offset().left, 0);
+      expect(menu.offset().top).toBeCloseTo(element.offset().top + element.outerHeight(), 0);
+
+      element.find('button').click();
+      expect($document.find('#dropdown-menu').length).toBe(0);
+    });
+
+    it('should align the menu with the right of the dropdown with dropdown-menu-right, each time', function() {
+      $templateCache.put('custom.html', '<ul class="dropdown-menu dropdown-menu-right" id="dropdown-menu" style="position: absolute; margin: 0"><li>Item 1</li></ul>');
+      element = $compile('<div uib-dropdown dropdown-append-to-body style="margin-left: 100px; width: 200px"><button uib-dropdown-toggle></button><ul uib-dropdown-menu template-url="custom.html"></ul></div>')($rootScope);
+      $document.find('body').append(element);
+
+      for (var i = 0; i < 2; i++) {
+        element.find('button').click();
+        var menu = $document.find('#dropdown-menu')[0].getBoundingClientRect();
+        expect(menu.width).toBeLessThan(200);
+        expect(menu.right).toBeCloseTo(element[0].getBoundingClientRect().right, -0.5);
+        element.find('button').click();
+      }
+    });
+
+    // Without jQuery, see also test/e2e/overlays.spec.js
+    it('should accept a template that starts with a comment', function() {
+      $templateCache.put('custom.html', '<!-- Menu --><ul class="dropdown-menu" id="dropdown-menu" style="position: absolute; margin: 0"><li><a href>Item 1</a></li></ul>');
+      element = $compile('<div uib-dropdown dropdown-append-to-body auto-close="outsideClick" style="margin: 50px"><button uib-dropdown-toggle></button><ul uib-dropdown-menu template-url="custom.html"></ul></div>')($rootScope);
+      $document.find('body').append(element);
+      element.find('button').click();
+
+      var menu = $document.find('#dropdown-menu');
+      expect(menu.offset().left).toBeCloseTo(element.offset().left, 0);
+      menu.find('a').click();
+      expect($document.find('#dropdown-menu').length).toBe(1);
+      element.find('button').click();
+      expect($document.find('body').contents().filter(function() { return this.data === ' Menu '; }).length).toBe(0);
+    });
+  });
+
   describe('using is-open', function() {
     describe('with uib-dropdown-toggle', function() {
       beforeEach(function() {

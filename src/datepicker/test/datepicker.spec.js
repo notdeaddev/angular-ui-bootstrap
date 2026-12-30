@@ -883,6 +883,39 @@ describe('datepicker', function() {
           });
         });
 
+        describe('at the end of a month', function() {
+          function setDate(date) {
+            $rootScope.date = new Date(date);
+            $rootScope.$digest();
+          }
+
+          it('will not skip a shorter month', function() {
+            setDate('January 31, 2015');
+            triggerKeyDown(element, 'up', true);
+            triggerKeyDown(element, 'right');
+            expect(getActiveLabel()).toBe('February');
+            triggerKeyDown(element, 'enter');
+            expect(getActiveLabel()).toBe('28');
+            expect(getTitle()).toBe('February 2015');
+          });
+
+          it('will stay in February when the year changes', function() {
+            setDate('February 29, 2016');
+            triggerKeyDown(element, 'up', true);
+            triggerKeyDown(element, 'pagedown');
+            expect(getActiveLabel()).toBe('February');
+            expect(getTitle()).toBe('2017');
+
+            setDate('February 28, 2016');
+            setDate('February 29, 2016');
+            triggerKeyDown(element, 'up', true);
+            triggerKeyDown(element, 'left');
+            triggerKeyDown(element, 'enter');
+            expect(getActiveLabel()).toBe('February');
+            expect(getTitle()).toBe('2015');
+          });
+        });
+
         describe('year mode', function() {
           beforeEach(function() {
             triggerKeyDown(element, 'up', true);

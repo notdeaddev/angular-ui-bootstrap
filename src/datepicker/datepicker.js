@@ -535,7 +535,9 @@ angular.module('ui.bootstrap.datepicker', ['ui.bootstrap.dateparser', 'ui.bootst
   };
 
   this.handleKeyDown = function(key, evt) {
-    var date = this.activeDate.getMonth();
+    var date = this.activeDate.getMonth(),
+        year = this.activeDate.getFullYear(),
+        day = this.activeDate.getDate();
 
     if (key === 'left') {
       date = date - 1;
@@ -546,14 +548,16 @@ angular.module('ui.bootstrap.datepicker', ['ui.bootstrap.dateparser', 'ui.bootst
     } else if (key === 'down') {
       date = date + this.monthColumns;
     } else if (key === 'pageup' || key === 'pagedown') {
-      var year = this.activeDate.getFullYear() + (key === 'pageup' ? - 1 : 1);
-      this.activeDate.setFullYear(year);
+      year += key === 'pageup' ? - 1 : 1;
     } else if (key === 'home') {
       date = 0;
     } else if (key === 'end') {
       date = 11;
     }
-    this.activeDate.setMonth(date);
+    this.activeDate.setFullYear(year, date);
+    if (this.activeDate.getDate() !== day) {
+      this.activeDate.setDate(0); // The month is too short: use its last day, not the next month
+    }
   };
 }])
 
@@ -592,7 +596,8 @@ angular.module('ui.bootstrap.datepicker', ['ui.bootstrap.dateparser', 'ui.bootst
   };
 
   this.handleKeyDown = function(key, evt) {
-    var date = this.activeDate.getFullYear();
+    var date = this.activeDate.getFullYear(),
+        day = this.activeDate.getDate();
 
     if (key === 'left') {
       date = date - 1;
@@ -610,6 +615,9 @@ angular.module('ui.bootstrap.datepicker', ['ui.bootstrap.dateparser', 'ui.bootst
       date = getStartingYear(this.activeDate.getFullYear()) + range - 1;
     }
     this.activeDate.setFullYear(date);
+    if (this.activeDate.getDate() !== day) {
+      this.activeDate.setDate(0); // February 28
+    }
   };
 }])
 

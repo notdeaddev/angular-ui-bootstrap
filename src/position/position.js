@@ -91,7 +91,9 @@ angular.module('ui.bootstrap.position', [])
           if (angular.isUndefined(BODY_SCROLLBAR_WIDTH)) {
             var bodyElem = $document.find('body');
             bodyElem.addClass('uib-position-body-scrollbar-measure');
-            BODY_SCROLLBAR_WIDTH = $window.innerWidth - bodyElem[0].clientWidth;
+            // Of the viewport, or of the body if the html element has its own overflow. The margins of the body do not count.
+            BODY_SCROLLBAR_WIDTH = Math.max($window.innerWidth - $document[0].documentElement.clientWidth,
+              bodyElem[0].offsetWidth - bodyElem[0].clientWidth);
             BODY_SCROLLBAR_WIDTH = isFinite(BODY_SCROLLBAR_WIDTH) ? BODY_SCROLLBAR_WIDTH : 0;
             bodyElem.removeClass('uib-position-body-scrollbar-measure');
           }

@@ -247,6 +247,15 @@ describe('$uibPosition service', function () {
     });
   });
 
+  describe('scrollbarWidth', function() {
+    it('does not depend on the width of the body', function() {
+      var body = $document.find('body');
+      body.css('width', '500px');
+      expect($uibPosition.scrollbarWidth(true)).toBeLessThan(50);
+      body.css('width', '');
+    });
+  });
+
   describe('isScrollable', function() {
     var el;
 
